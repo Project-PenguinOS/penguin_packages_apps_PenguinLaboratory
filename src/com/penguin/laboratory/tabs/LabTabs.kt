@@ -283,9 +283,17 @@ object LabTabs {
                                 "lockscreen_unlock_animation",
                                 R.string.row_unlock_animation,
                                 R.array.unlock_animation_labels,
-                                listOf("0", "3", "4"),
+                                listOf("0", "1", "2", "3", "4"),
                                 "0",
                                 R.drawable.materialsymbols_ic_fingerprint_rounded_filled,
+                            ),
+                            LabRow.Toggle(
+                                Table.System,
+                                "lockscreen_water_ripple_fullscreen",
+                                R.string.row_water_fullscreen,
+                                R.string.row_water_fullscreen_summary,
+                                default = false,
+                                icon = R.drawable.materialsymbols_ic_fingerprint_rounded_filled,
                             ),
                             LabRow.Link(
                                 "$S.lockscreen.LockscreenCarrierSettings",

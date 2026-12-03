@@ -71,9 +71,13 @@
     <string name="row_unlock_animation">Fingerprint unlock animation</string>
     <string-array name="unlock_animation_labels">
         <item>Default</item>
+        <item>Water</item>
+        <item>Watercolor</item>
         <item>Glow ripple wave</item>
         <item>Rainbow glow</item>
     </string-array>
+    <string name="row_water_fullscreen">Full-screen water ripple</string>
+    <string name="row_water_fullscreen_summary">The water unlock animation spreads across the whole screen</string>
     <string name="row_lock_timeout">Screen timeout when locked</string>
     <string name="section_lock_more">More on the lock screen</string>
     <string name="row_weather">Weather</string>
