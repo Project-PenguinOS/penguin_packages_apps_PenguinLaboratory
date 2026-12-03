@@ -278,6 +278,15 @@ object LabTabs {
                                 default = true,
                                 icon = R.drawable.materialsymbols_ic_fingerprint_rounded_filled,
                             ),
+                            LabRow.Choice(
+                                Table.System,
+                                "lockscreen_unlock_animation",
+                                R.string.row_unlock_animation,
+                                R.array.unlock_animation_labels,
+                                listOf("0", "3", "4"),
+                                "0",
+                                R.drawable.materialsymbols_ic_fingerprint_rounded_filled,
+                            ),
                             LabRow.Link(
                                 "$S.lockscreen.LockscreenCarrierSettings",
                                 R.string.row_carrier_label,

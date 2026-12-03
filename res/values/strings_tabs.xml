@@ -68,6 +68,12 @@
     <string name="row_charging_info_summary">Current, voltage, power and temperature while charging</string>
     <string name="row_ripple">Fingerprint ripple</string>
     <string name="row_ripple_summary">A ripple from the sensor when you unlock</string>
+    <string name="row_unlock_animation">Fingerprint unlock animation</string>
+    <string-array name="unlock_animation_labels">
+        <item>Default</item>
+        <item>Glow ripple wave</item>
+        <item>Rainbow glow</item>
+    </string-array>
     <string name="row_lock_timeout">Screen timeout when locked</string>
     <string name="section_lock_more">More on the lock screen</string>
     <string name="row_weather">Weather</string>
