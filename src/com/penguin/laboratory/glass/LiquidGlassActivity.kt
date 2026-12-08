@@ -125,12 +125,6 @@ private val Places =
     listOf(
         Place(GlassPlaces.LAB, R.string.laboratory_title, R.drawable.materialsymbols_ic_science_rounded_filled, null),
         Place(
-            GlassPlaces.DEVICE_SETTINGS,
-            R.string.liquid_glass_place_device_settings,
-            R.drawable.materialsymbols_ic_settings_rounded_filled,
-            "org.lineageos.device.settings",
-        ),
-        Place(
             GlassPlaces.DIALER,
             R.string.liquid_glass_place_dialer,
             R.drawable.materialsymbols_ic_call_rounded_filled,

@@ -168,7 +168,6 @@
     <string name="liquid_glass_system_header">System</string>
     <string name="liquid_glass_places_header">Penguin apps</string>
     <string name="liquid_glass_places_summary">Each app has its own switch, whether or not the system uses Liquid Glass. More apps appear here as they gain glass.</string>
-    <string name="liquid_glass_place_device_settings">Device settings</string>
     <string name="liquid_glass_place_dialer">Phone</string>
     <string name="liquid_glass_look_header">Appearance</string>
     <string name="liquid_glass_blur">Blur</string>

@@ -75,7 +75,6 @@ data class GlassLook(
  */
 object GlassPlaces {
     const val LAB = "lab"
-    const val DEVICE_SETTINGS = "device_settings"
     const val DIALER = "dialer"
 
     fun key(place: String) = "penguin_liquid_glass_place_$place"

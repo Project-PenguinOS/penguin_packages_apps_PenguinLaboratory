@@ -21,7 +21,6 @@
         <package android:name="com.crdroid.udfps.icons" />
         <package android:name="com.crdroid.udfps.animations" />
         <!-- Apps with their own Liquid Glass switch -->
-        <package android:name="org.lineageos.device.settings" />
         <package android:name="com.penguin.dialer" />
     </queries>
 
