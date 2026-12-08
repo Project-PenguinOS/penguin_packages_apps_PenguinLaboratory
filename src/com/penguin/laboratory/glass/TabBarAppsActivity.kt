@@ -55,7 +55,8 @@ object TabBarStore {
     /** Read in every app's process by the framework, so it isn't declared in Settings. */
     const val ENABLED = "penguin_glass_tab_bars"
     private const val EXCLUDED = "penguin_glass_tab_bars_excluded"
-    private const val FLOAT = "penguin_glass_tab_bars_float"
+    /** Apps that keep their content above the bar; the rest float it over their content. */
+    private const val INLINE = "penguin_glass_tab_bars_inline"
 
     enum class Mode { OFF, GLASS, FLOAT }
 
@@ -90,15 +91,15 @@ object TabBarStore {
     fun mode(context: Context, pkg: String) =
         when (pkg) {
             in list(context, EXCLUDED) -> Mode.OFF
-            in list(context, FLOAT) -> Mode.FLOAT
-            else -> Mode.GLASS
+            in list(context, INLINE) -> Mode.GLASS
+            else -> Mode.FLOAT
         }
 
     fun setMode(context: Context, pkg: String, mode: Mode) {
         val excluded = list(context, EXCLUDED) - pkg
-        val floating = list(context, FLOAT) - pkg
+        val inline = list(context, INLINE) - pkg
         putList(context, EXCLUDED, if (mode == Mode.OFF) excluded + pkg else excluded)
-        putList(context, FLOAT, if (mode == Mode.FLOAT) floating + pkg else floating)
+        putList(context, INLINE, if (mode == Mode.GLASS) inline + pkg else inline)
     }
 }
 
