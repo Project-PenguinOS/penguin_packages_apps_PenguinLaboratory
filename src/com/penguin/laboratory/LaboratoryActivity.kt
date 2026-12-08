@@ -21,6 +21,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import com.penguin.laboratory.tabs.LabTabPage
 import com.penguin.laboratory.tabs.LabTabs
 import com.penguin.laboratory.ui.FloatingTabBar
+import com.penguin.laboratory.ui.GlassPlaces
+import com.penguin.laboratory.ui.rememberGlassPlace
 import com.penguin.laboratory.ui.TabBarClearance
 import com.penguin.laboratory.ui.TabItem
 import com.penguin.laboratory.ui.backdropSource
@@ -346,7 +348,7 @@ class LaboratoryActivity : ComponentActivity() {
                             }
                         }
                     },
-                    glass = glassOn,
+                    glass = rememberGlassPlace(GlassPlaces.LAB),
                     collapsed = collapsed,
                     onExpand = { collapsed = false },
                     backdrop = backdrop,

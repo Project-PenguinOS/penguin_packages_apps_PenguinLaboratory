@@ -239,10 +239,12 @@ fun PercentItem(
     count: Int,
     icon: Int? = null,
     enabled: Boolean = true,
+    /** Shown percent per slider unit, for ranges past 100%. */
+    scale: Float = 1f,
 ) {
     var current by remember(value) { mutableFloatStateOf(value) }
     SegmentedBlock(index, count) {
-        SliderTitle(title, "${Math.round(current * 100)}%", icon)
+        SliderTitle(title, "${Math.round(current * 100 * scale)}%", icon)
         Slider(
             value = current,
             onValueChange = {
