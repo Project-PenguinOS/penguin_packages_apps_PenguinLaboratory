@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -243,16 +244,20 @@ internal fun NotificationPreview() {
     val size = get(n.HEADER_SIZE, 100).coerceIn(50, 200) / 100f
     val headerWeight = FontWeight(get(n.HEADER_WEIGHT, n.DEFAULT_WEIGHT).coerceIn(100, 1000))
     val titleWeight = FontWeight(get(n.TITLE_WEIGHT, n.DEFAULT_WEIGHT).coerceIn(100, 1000))
-    // SystemUI's view surface, mixed as tintNotification does.
-    val base = 0x59121216
+    // SystemUI's card surface, mixed as tintNotification does: a light frost with dark text in
+    // light theme, the dark view surface otherwise.
+    val dark = isSystemInDarkTheme()
+    val base = if (dark) 0x59121216 else 0xA6F2F2F2.toInt()
+    val ink = if (dark) Color.White else Color(0xFF1B1B1F)
     val fill =
         if (tint == 0f) Color(base)
         else {
             val target = if (tint > 0f) 255 else 0
-            val amount = kotlin.math.abs(tint) * 0.6f
-            fun mix(c: Int) = (c + (target - c) * amount).toInt().coerceIn(0, 255)
+            val amount = kotlin.math.abs(tint)
+            fun mix(c: Int) = (c + (target - c) * amount * 0.6f).toInt().coerceIn(0, 255)
+            val alpha = (base ushr 24).let { (it + (255 - it) * amount * 0.35f).toInt().coerceIn(0, 255) }
             Color(
-                (base and 0xFF000000.toInt()) or (mix((base shr 16) and 0xFF) shl 16) or
+                (alpha shl 24) or (mix((base shr 16) and 0xFF) shl 16) or
                     (mix((base shr 8) and 0xFF) shl 8) or mix(base and 0xFF)
             )
         }
@@ -288,19 +293,19 @@ internal fun NotificationPreview() {
                 Column {
                     Text(
                         stringResource(R.string.liquid_glass_preview_notif_app),
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = ink.copy(alpha = 0.85f),
                         fontSize = 12.sp * size,
                         fontWeight = headerWeight,
                     )
                     Text(
                         stringResource(R.string.liquid_glass_preview_notif_title),
-                        color = Color.White,
+                        color = ink,
                         fontSize = 15.sp,
                         fontWeight = titleWeight,
                     )
                     Text(
                         stringResource(R.string.liquid_glass_preview_notif_text),
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = ink.copy(alpha = 0.8f),
                         fontSize = 14.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
