@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.penguin.laboratory.R
+import com.penguin.laboratory.glass.LiquidGlassStore
 import com.penguin.laboratory.ui.ConnectedChoice
 import com.penguin.laboratory.ui.LabTheme
 import com.penguin.laboratory.ui.PreviewPicker
@@ -186,6 +187,8 @@ class StylesActivity : ComponentActivity() {
             remember(generation) {
                 mutableStateOf(StylesStore.get(context, StylesStore.SHADE_BLUR, 1) != 0)
             }
+        var dualTone by
+            remember(generation) { mutableStateOf(LiquidGlassStore.isPlainDualTone(context)) }
         var volume by
             remember(generation) { mutableStateOf(StylesStore.get(context, StylesStore.VOLUME_PANEL, 0)) }
         var power by
@@ -262,7 +265,7 @@ class StylesActivity : ComponentActivity() {
                     SegmentedGroup {
                         // The styles differ in layout more than in name, so pictures of each.
                         val labels = StylesStore.qsPanel.associate { it.value to it.label }
-                        SegmentedBlock(index = 0, count = 3) {
+                        SegmentedBlock(index = 0, count = 4) {
                             Text(
                                 stringResource(R.string.styles_qs_style),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -296,7 +299,7 @@ class StylesActivity : ComponentActivity() {
                                 folder = it
                             },
                             index = 1,
-                            count = 3,
+                            count = 4,
                             icon = R.drawable.materialsymbols_ic_grid_view_rounded_filled,
                         )
                         SwitchItem(
@@ -308,8 +311,20 @@ class StylesActivity : ComponentActivity() {
                                 shadeBlur = it
                             },
                             index = 2,
-                            count = 3,
+                            count = 4,
                             icon = R.drawable.materialsymbols_ic_blur_on_rounded_filled,
+                        )
+                        SwitchItem(
+                            title = stringResource(R.string.liquid_glass_dual_tone),
+                            supporting = stringResource(R.string.liquid_glass_dual_tone_plain_summary),
+                            checked = dualTone,
+                            onCheckedChange = {
+                                LiquidGlassStore.setPlainDualTone(context, it)
+                                dualTone = it
+                            },
+                            index = 3,
+                            count = 4,
+                            icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
                         )
                     }
                 }
