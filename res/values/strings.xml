@@ -167,6 +167,7 @@
     <string name="liquid_glass_shade_summary">Turn off to give the shade the standard Android blur while the rest of the system keeps its glass</string>
     <string name="liquid_glass_dual_tone">Dual tone shade</string>
     <string name="liquid_glass_dual_tone_summary">A faint tint behind notifications, so they stand apart from Quick Settings</string>
+    <string name="liquid_glass_dual_tone_plain_summary">Notifications sit on a darker panel than Quick Settings. Used while the shade has no Liquid Glass</string>
     <string name="liquid_glass_system_header">System</string>
     <string name="liquid_glass_places_header">Penguin apps</string>
     <string name="liquid_glass_places_summary">Each app has its own switch, whether or not the system uses Liquid Glass. More apps appear here as they gain glass.</string>

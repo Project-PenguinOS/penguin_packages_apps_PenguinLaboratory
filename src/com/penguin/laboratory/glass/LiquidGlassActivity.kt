@@ -109,6 +109,16 @@ object LiquidGlassStore {
         Settings.Secure.putInt(context.contentResolver, DUAL_TONE_KEY, if (enabled) 1 else 0)
     }
 
+    /** The standard dual-tone shade, used when the shade has no glass. On by default. */
+    private const val PLAIN_DUAL_TONE_KEY = "qs_dual_tone"
+
+    fun isPlainDualTone(context: Context) =
+        Settings.System.getInt(context.contentResolver, PLAIN_DUAL_TONE_KEY, 1) == 1
+
+    fun setPlainDualTone(context: Context, enabled: Boolean) {
+        Settings.System.putInt(context.contentResolver, PLAIN_DUAL_TONE_KEY, if (enabled) 1 else 0)
+    }
+
     /** Look settings in percent; see [GlassLook] for the ranges. */
     fun look(context: Context, key: String, def: Int) =
         Settings.Secure.getInt(context.contentResolver, key, def)
@@ -191,6 +201,7 @@ class LiquidGlassActivity : ComponentActivity() {
         var tabBars by remember { mutableStateOf(TabBarStore.isEnabled(context)) }
         var style by remember { mutableStateOf(LiquidGlassStore.style(context)) }
         var dualTone by remember { mutableStateOf(LiquidGlassStore.isDualTone(context)) }
+        var plainDualTone by remember { mutableStateOf(LiquidGlassStore.isPlainDualTone(context)) }
         var shade by remember { mutableStateOf(LiquidGlassStore.isShade(context)) }
         val places = remember { Places.filter { installed(it.pkg) } }
         val placeOn = remember { places.associate { it.id to mutableStateOf(GlassPlaces.isOn(context, it.id)) } }
@@ -438,17 +449,28 @@ class LiquidGlassActivity : ComponentActivity() {
                             icon = R.drawable.materialsymbols_ic_tune_rounded_filled,
                             enabled = enabled,
                         )
+                        // With glass in the shade this is the glass tint; otherwise the standard
+                        // dual tone, so it works with Liquid Glass off too.
+                        val glassShade = enabled && shade
                         SwitchItem(
                             title = stringResource(R.string.liquid_glass_dual_tone),
-                            supporting = stringResource(R.string.liquid_glass_dual_tone_summary),
-                            checked = dualTone,
+                            supporting =
+                                stringResource(
+                                    if (glassShade) R.string.liquid_glass_dual_tone_summary
+                                    else R.string.liquid_glass_dual_tone_plain_summary
+                                ),
+                            checked = if (glassShade) dualTone else plainDualTone,
                             onCheckedChange = {
-                                LiquidGlassStore.setDualTone(context, it)
-                                dualTone = it
+                                if (glassShade) {
+                                    LiquidGlassStore.setDualTone(context, it)
+                                    dualTone = it
+                                } else {
+                                    LiquidGlassStore.setPlainDualTone(context, it)
+                                    plainDualTone = it
+                                }
                             },
                             index = 1,
                             count = 2,
-                            enabled = enabled && shade,
                         )
                     }
                 }
