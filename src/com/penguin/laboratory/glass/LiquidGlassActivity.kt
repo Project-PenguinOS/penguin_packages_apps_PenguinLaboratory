@@ -95,6 +95,15 @@ object LiquidGlassStore {
         )
     }
 
+    /** Glass in the shade; off gives Quick Settings and notifications the plain blur. */
+    private const val SHADE_KEY = "penguin_liquid_glass_shade"
+
+    fun isShade(context: Context) = Settings.Secure.getInt(context.contentResolver, SHADE_KEY, 1) != 0
+
+    fun setShade(context: Context, enabled: Boolean) {
+        Settings.Secure.putInt(context.contentResolver, SHADE_KEY, if (enabled) 1 else 0)
+    }
+
     /** A faint accent tint behind the notifications in the shade, read by SystemUI. */
     private const val DUAL_TONE_KEY = "penguin_liquid_glass_dual_tone"
 
@@ -156,6 +165,7 @@ class LiquidGlassActivity : ComponentActivity() {
         var tabBars by remember { mutableStateOf(TabBarStore.isEnabled(context)) }
         var style by remember { mutableStateOf(LiquidGlassStore.style(context)) }
         var dualTone by remember { mutableStateOf(LiquidGlassStore.isDualTone(context)) }
+        var shade by remember { mutableStateOf(LiquidGlassStore.isShade(context)) }
         val places = remember { Places.filter { installed(it.pkg) } }
         val placeOn = remember { places.associate { it.id to mutableStateOf(GlassPlaces.isOn(context, it.id)) } }
         // Bumped by Reset so the sliders read the defaults back.
@@ -318,6 +328,19 @@ class LiquidGlassActivity : ComponentActivity() {
                 item {
                     SegmentedGroup {
                         SwitchItem(
+                            title = stringResource(R.string.liquid_glass_shade),
+                            supporting = stringResource(R.string.liquid_glass_shade_summary),
+                            checked = shade,
+                            onCheckedChange = {
+                                LiquidGlassStore.setShade(context, it)
+                                shade = it
+                            },
+                            index = 0,
+                            count = 2,
+                            icon = R.drawable.materialsymbols_ic_tune_rounded_filled,
+                            enabled = enabled,
+                        )
+                        SwitchItem(
                             title = stringResource(R.string.liquid_glass_dual_tone),
                             supporting = stringResource(R.string.liquid_glass_dual_tone_summary),
                             checked = dualTone,
@@ -325,8 +348,9 @@ class LiquidGlassActivity : ComponentActivity() {
                                 LiquidGlassStore.setDualTone(context, it)
                                 dualTone = it
                             },
-                            index = 0,
-                            count = 1,
+                            index = 1,
+                            count = 2,
+                            enabled = enabled && shade,
                         )
                     }
                 }

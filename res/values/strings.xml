@@ -163,6 +163,8 @@
     <string name="liquid_glass_use">Use Liquid Glass</string>
     <string name="liquid_glass_use_summary">Turn the system\'s frosted surfaces into light-bending glass</string>
     <string name="liquid_glass_shade_header">Shade</string>
+    <string name="liquid_glass_shade">Quick Settings and notifications</string>
+    <string name="liquid_glass_shade_summary">Turn off to give the shade the standard Android blur while the rest of the system keeps its glass</string>
     <string name="liquid_glass_dual_tone">Dual tone shade</string>
     <string name="liquid_glass_dual_tone_summary">A faint tint behind notifications, so they stand apart from Quick Settings</string>
     <string name="liquid_glass_system_header">System</string>
