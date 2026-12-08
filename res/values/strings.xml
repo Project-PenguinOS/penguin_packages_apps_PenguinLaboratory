@@ -313,6 +313,13 @@
     <string name="liquid_glass_notif_title_weight">Title weight</string>
     <string name="liquid_glass_notif_summary">Notification cards and their text with Liquid Glass on. Tint moves the cards towards black (left) or white (right).</string>
     <string name="liquid_glass_notif_reset">Reset notifications</string>
+    <string name="liquid_glass_qs_header">Quick settings</string>
+    <string name="liquid_glass_qs_dim">Background dim</string>
+    <string name="liquid_glass_qs_summary">Tiles, sliders and the dim behind the panel with Liquid Glass on. Changes show in the panel the next time it opens.</string>
+    <string name="liquid_glass_qs_reset">Reset quick settings</string>
+    <string name="liquid_glass_preview_notif_app">Messages \u2022 now</string>
+    <string name="liquid_glass_preview_notif_title">Alex</string>
+    <string name="liquid_glass_preview_notif_text">Dinner at 8? I booked the table by the window.</string>
     <string name="font_weight_regular">Regular</string>
     <string name="font_weight_medium">Medium</string>
     <string name="font_weight_semibold">Semibold</string>

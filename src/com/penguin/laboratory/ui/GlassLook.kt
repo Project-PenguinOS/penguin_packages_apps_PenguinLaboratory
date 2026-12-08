@@ -91,7 +91,7 @@ val LocalGlassLook = compositionLocalOf { GlassLook() }
 
 /** Calls [read] again whenever one of [keys] changes. */
 @Composable
-private fun <T> rememberSecure(keys: List<String>, read: (Context) -> T): T {
+internal fun <T> rememberSecure(keys: List<String>, read: (Context) -> T): T {
     val context = LocalContext.current
     var value by remember { mutableStateOf(read(context)) }
     DisposableEffect(context) {

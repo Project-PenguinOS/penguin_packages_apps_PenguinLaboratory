@@ -15,8 +15,6 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,9 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -66,7 +61,6 @@ import com.penguin.laboratory.ui.SegmentedGroup
 import com.penguin.laboratory.ui.SignedSliderItem
 import com.penguin.laboratory.ui.SwitchItem
 import com.penguin.laboratory.ui.TabItem
-import com.penguin.laboratory.ui.backdropSource
 import com.penguin.laboratory.ui.rememberBackdrop
 
 /** Liquid Glass: the system's blurred surfaces drawn as glass that bends and catches light. */
@@ -136,6 +130,20 @@ object LiquidGlassStore {
         const val DEFAULT_WEIGHT = 650
     }
 
+    /** Liquid Glass look of quick settings, read by SystemUI. */
+    object Qs {
+        const val BLUR = "penguin_liquid_glass_qs_blur"
+        const val TINT = "penguin_liquid_glass_qs_tint"
+        const val FROST = "penguin_liquid_glass_qs_frost"
+        const val HIGHLIGHT = "penguin_liquid_glass_qs_highlight"
+        const val DIM = "penguin_liquid_glass_qs_dim"
+        val KEYS = listOf(BLUR, TINT, FROST, HIGHLIGHT, DIM)
+    }
+
+    fun resetQs(context: Context) {
+        Qs.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
+    }
+
     fun resetNotif(context: Context) {
         Notif.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
     }
@@ -189,6 +197,7 @@ class LiquidGlassActivity : ComponentActivity() {
         // Bumped by Reset so the sliders read the defaults back.
         var lookGeneration by remember { mutableIntStateOf(0) }
         var notifGeneration by remember { mutableIntStateOf(0) }
+        var qsGeneration by remember { mutableIntStateOf(0) }
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
         @Composable
@@ -344,6 +353,7 @@ class LiquidGlassActivity : ComponentActivity() {
                 }
 
                 item { SectionHeader(stringResource(R.string.liquid_glass_notif_header)) }
+                item { NotificationPreview() }
                 item(key = "notif-$notifGeneration") { NotificationLook() }
                 item { Footer(R.string.liquid_glass_notif_summary) }
                 item {
@@ -362,6 +372,52 @@ class LiquidGlassActivity : ComponentActivity() {
                             },
                         ) {
                             Text(stringResource(R.string.liquid_glass_notif_reset))
+                        }
+                    }
+                }
+
+                item { SectionHeader(stringResource(R.string.liquid_glass_qs_header)) }
+                item { QsPreview() }
+                item(key = "qs-$qsGeneration") {
+                    val q = LiquidGlassStore.Qs
+                    SegmentedGroup {
+                        LookSlider(R.string.liquid_glass_blur, q.BLUR, 100, 200, 0, 5,
+                            R.drawable.materialsymbols_ic_blur_on_rounded_filled)
+                        SignedSliderItem(
+                            title = stringResource(R.string.liquid_glass_tint),
+                            value = LiquidGlassStore.look(context, q.TINT, 0) / 100f,
+                            onValueChange = {
+                                LiquidGlassStore.setLook(context, q.TINT, Math.round(it * 100))
+                            },
+                            index = 1,
+                            count = 5,
+                            icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
+                        )
+                        LookSlider(R.string.liquid_glass_frost, q.FROST, 100, 200, 2, 5,
+                            R.drawable.materialsymbols_ic_opacity_rounded_filled)
+                        LookSlider(R.string.liquid_glass_highlight, q.HIGHLIGHT, 100, 200, 3, 5,
+                            R.drawable.materialsymbols_ic_flare_rounded_filled)
+                        LookSlider(R.string.liquid_glass_qs_dim, q.DIM, 100, 200, 4, 5,
+                            R.drawable.materialsymbols_ic_brightness_medium_rounded_filled)
+                    }
+                }
+                item { Footer(R.string.liquid_glass_qs_summary) }
+                item {
+                    SegmentedGroup {
+                        SegmentedListItem(
+                            onClick = {
+                                LiquidGlassStore.resetQs(context)
+                                qsGeneration++
+                            },
+                            shapes = ListItemDefaults.segmentedShapes(0, 1),
+                            leadingContent = {
+                                Icon(
+                                    painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
+                                    contentDescription = null,
+                                )
+                            },
+                        ) {
+                            Text(stringResource(R.string.liquid_glass_qs_reset))
                         }
                     }
                 }
@@ -544,28 +600,13 @@ class LiquidGlassActivity : ComponentActivity() {
                 LabTabs.all.take(2).map { TabItem(it.label, it.icon) }
         }
         var selected by remember { mutableIntStateOf(0) }
-        val colors = MaterialTheme.colorScheme
         Box(
             Modifier.fillMaxWidth()
                 .padding(bottom = 8.dp)
                 .height(176.dp)
                 .clip(RoundedCornerShape(28.dp))
         ) {
-            Canvas(
-                Modifier.fillMaxSize()
-                    .backdropSource(backdrop)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(colors.primary, colors.tertiary, colors.secondaryContainer)
-                        )
-                    )
-            ) {
-                val r = size.minDimension
-                drawCircle(Color(0xFFFFC107), r * 0.28f, Offset(size.width * 0.18f, size.height * 0.62f))
-                drawCircle(Color(0xFF00BCD4), r * 0.22f, Offset(size.width * 0.55f, size.height * 0.78f))
-                drawCircle(Color(0xFFE91E63), r * 0.3f, Offset(size.width * 0.88f, size.height * 0.55f))
-                drawCircle(Color.White, r * 0.12f, Offset(size.width * 0.38f, size.height * 0.3f))
-            }
+            PreviewBackdrop(backdrop, Modifier.fillMaxSize())
             FloatingTabBar(
                 items = items,
                 selected = selected,
