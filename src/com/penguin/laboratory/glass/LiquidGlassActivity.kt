@@ -59,6 +59,7 @@ import com.penguin.laboratory.ui.FloatingTabBar
 import com.penguin.laboratory.ui.GlassLook
 import com.penguin.laboratory.ui.GlassPlaces
 import com.penguin.laboratory.ui.LabTheme
+import com.penguin.laboratory.ui.LevelItem
 import com.penguin.laboratory.ui.PercentItem
 import com.penguin.laboratory.ui.SectionHeader
 import com.penguin.laboratory.ui.SegmentedGroup
@@ -122,6 +123,23 @@ object LiquidGlassStore {
         Settings.Secure.putInt(context.contentResolver, key, value)
     }
 
+    /** Liquid Glass notification look, read by SystemUI. */
+    object Notif {
+        const val BLUR = "penguin_liquid_glass_notif_blur"
+        const val TINT = "penguin_liquid_glass_notif_tint"
+        const val HEADER_SIZE = "penguin_liquid_glass_notif_header_size"
+        const val HEADER_WEIGHT = "penguin_liquid_glass_notif_header_weight"
+        const val TITLE_WEIGHT = "penguin_liquid_glass_notif_title_weight"
+        val KEYS = listOf(BLUR, TINT, HEADER_SIZE, HEADER_WEIGHT, TITLE_WEIGHT)
+        val SIZES = listOf(80, 90, 100, 110, 120, 130)
+        val WEIGHTS = listOf(400, 500, 650, 750, 900)
+        const val DEFAULT_WEIGHT = 650
+    }
+
+    fun resetNotif(context: Context) {
+        Notif.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
+    }
+
     fun resetLook(context: Context) {
         GlassLook.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
     }
@@ -170,6 +188,7 @@ class LiquidGlassActivity : ComponentActivity() {
         val placeOn = remember { places.associate { it.id to mutableStateOf(GlassPlaces.isOn(context, it.id)) } }
         // Bumped by Reset so the sliders read the defaults back.
         var lookGeneration by remember { mutableIntStateOf(0) }
+        var notifGeneration by remember { mutableIntStateOf(0) }
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
         @Composable
@@ -324,6 +343,29 @@ class LiquidGlassActivity : ComponentActivity() {
                     }
                 }
 
+                item { SectionHeader(stringResource(R.string.liquid_glass_notif_header)) }
+                item(key = "notif-$notifGeneration") { NotificationLook() }
+                item { Footer(R.string.liquid_glass_notif_summary) }
+                item {
+                    SegmentedGroup {
+                        SegmentedListItem(
+                            onClick = {
+                                LiquidGlassStore.resetNotif(context)
+                                notifGeneration++
+                            },
+                            shapes = ListItemDefaults.segmentedShapes(0, 1),
+                            leadingContent = {
+                                Icon(
+                                    painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
+                                    contentDescription = null,
+                                )
+                            },
+                        ) {
+                            Text(stringResource(R.string.liquid_glass_notif_reset))
+                        }
+                    }
+                }
+
                 item { SectionHeader(stringResource(R.string.liquid_glass_shade_header)) }
                 item {
                     SegmentedGroup {
@@ -398,6 +440,82 @@ class LiquidGlassActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    /** Blur, tint and header type of notification cards under Liquid Glass. */
+    @Composable
+    private fun NotificationLook() {
+        val context = this
+        val n = LiquidGlassStore.Notif
+        val weightNames =
+            listOf(
+                stringResource(R.string.font_weight_regular),
+                stringResource(R.string.font_weight_medium),
+                stringResource(R.string.font_weight_semibold),
+                stringResource(R.string.font_weight_bold),
+                stringResource(R.string.font_weight_black),
+            )
+        fun weightIndex(key: String) =
+            n.WEIGHTS.indexOf(LiquidGlassStore.look(context, key, n.DEFAULT_WEIGHT))
+                .let { if (it < 0) n.WEIGHTS.indexOf(n.DEFAULT_WEIGHT) else it }
+        var size by remember {
+            mutableIntStateOf(
+                n.SIZES.indexOf(LiquidGlassStore.look(context, n.HEADER_SIZE, 100))
+                    .let { if (it < 0) n.SIZES.indexOf(100) else it }
+            )
+        }
+        var headerWeight by remember { mutableIntStateOf(weightIndex(n.HEADER_WEIGHT)) }
+        var titleWeight by remember { mutableIntStateOf(weightIndex(n.TITLE_WEIGHT)) }
+        SegmentedGroup {
+            LookSlider(R.string.liquid_glass_notif_blur, n.BLUR, 100, 200, 0, 5,
+                R.drawable.materialsymbols_ic_blur_on_rounded_filled)
+            SignedSliderItem(
+                title = stringResource(R.string.liquid_glass_notif_tint),
+                value = LiquidGlassStore.look(context, n.TINT, 0) / 100f,
+                onValueChange = {
+                    LiquidGlassStore.setLook(context, n.TINT, Math.round(it * 100))
+                },
+                index = 1,
+                count = 5,
+                icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
+            )
+            LevelItem(
+                title = stringResource(R.string.liquid_glass_notif_header_size),
+                labels = n.SIZES.map { "$it%" },
+                value = size,
+                onValueChange = {
+                    size = it
+                    LiquidGlassStore.setLook(context, n.HEADER_SIZE, n.SIZES[it])
+                },
+                index = 2,
+                count = 5,
+                icon = R.drawable.materialsymbols_ic_open_in_full_rounded_filled,
+            )
+            LevelItem(
+                title = stringResource(R.string.liquid_glass_notif_header_weight),
+                labels = weightNames,
+                value = headerWeight,
+                onValueChange = {
+                    headerWeight = it
+                    LiquidGlassStore.setLook(context, n.HEADER_WEIGHT, n.WEIGHTS[it])
+                },
+                index = 3,
+                count = 5,
+                icon = R.drawable.materialsymbols_ic_font_download_rounded_filled,
+            )
+            LevelItem(
+                title = stringResource(R.string.liquid_glass_notif_title_weight),
+                labels = weightNames,
+                value = titleWeight,
+                onValueChange = {
+                    titleWeight = it
+                    LiquidGlassStore.setLook(context, n.TITLE_WEIGHT, n.WEIGHTS[it])
+                },
+                index = 4,
+                count = 5,
+                icon = R.drawable.materialsymbols_ic_format_paint_rounded_filled,
+            )
         }
     }
 
