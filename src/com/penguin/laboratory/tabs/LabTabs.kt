@@ -628,6 +628,15 @@ object LabTabs {
                                 R.string.row_block_wallpaper_dim_summary,
                                 icon = R.drawable.materialsymbols_ic_wallpaper_rounded_filled,
                             ),
+                            LabRow.Choice(
+                                Table.System,
+                                "screen_off_animation",
+                                R.string.row_screen_off_animation,
+                                R.array.screen_off_animation_labels,
+                                listOf("0", "1", "2", "3", "4", "5", "6"),
+                                "0",
+                                R.drawable.materialsymbols_ic_power_rounded_filled,
+                            ),
                             LabRow.Toggle(
                                 Table.Global,
                                 "wake_when_plugged_or_unplugged",

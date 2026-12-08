@@ -78,6 +78,16 @@
     </string-array>
     <string name="row_water_fullscreen">Full-screen water ripple</string>
     <string name="row_water_fullscreen_summary">The water unlock animation spreads across the whole screen</string>
+    <string name="row_screen_off_animation">Screen off animation</string>
+    <string-array name="screen_off_animation_labels">
+        <item>Fade</item>
+        <item>CRT</item>
+        <item>Scale</item>
+        <item>Iris</item>
+        <item>Desaturate</item>
+        <item>Shutter</item>
+        <item>Black hole</item>
+    </string-array>
     <string name="row_lock_timeout">Screen timeout when locked</string>
     <string name="section_lock_more">More on the lock screen</string>
     <string name="row_weather">Weather</string>
