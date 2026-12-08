@@ -104,7 +104,16 @@ fun LabTabPage(tab: LabTab, padding: PaddingValues, state: LazyListState, genera
                                             }
                                         other != off
                                     } ?: true
-                                ChoiceRow(row, value, enabled, index, count) {
+                                val parentOn =
+                                    row.parent?.let { key ->
+                                        toggles.getOrPut(key) {
+                                            section.rows
+                                                .filterIsInstance<LabRow.Toggle>()
+                                                .first { it.key == key }
+                                                .read(context)
+                                        }
+                                    } ?: true
+                                ChoiceRow(row, value, enabled && parentOn, index, count) {
                                     row.write(context, it)
                                     choices[row.key] = it
                                 }

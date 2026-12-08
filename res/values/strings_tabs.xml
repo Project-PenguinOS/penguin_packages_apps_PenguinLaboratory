@@ -242,6 +242,11 @@
     <string name="row_notif_icons_center_summary">Center the compact notification icons on the lock screen and always-on display</string>
     <string name="row_notif_app_icons">App icons in notifications</string>
     <string name="row_notif_app_icons_summary">Show the app icon instead of the small notification icon in the status bar and on the lock screen</string>
+    <string name="row_notif_app_icon_style">App icon style</string>
+    <string-array name="notif_app_icon_style_labels">
+        <item>Circle</item>
+        <item>Ringed (ColorOS)</item>
+    </string-array>
     <string name="row_notif_themed_icons">Themed notification icons</string>
     <string name="row_notif_themed_icons_summary">Tint the app icons in notifications with the system colors</string>
     <string name="row_carrier_label">Carrier label</string>

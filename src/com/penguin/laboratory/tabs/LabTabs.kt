@@ -67,6 +67,8 @@ sealed interface LabRow {
         @DrawableRes val icon: Int? = null,
         /** Greys this out while the choice with this key, in the same section, has this value. */
         val disabledWhen: Pair<String, String>? = null,
+        /** Greys this out while the switch with this key, in the same section, is off. */
+        val parent: String? = null,
     ) : LabRow {
         fun read(context: Context) = table.get(context.contentResolver, key) ?: default
 
@@ -235,6 +237,16 @@ object LabTabs {
                                 R.string.row_notif_app_icons,
                                 R.string.row_notif_app_icons_summary,
                                 icon = R.drawable.materialsymbols_ic_apps_rounded_filled,
+                            ),
+                            LabRow.Choice(
+                                Table.System,
+                                "notification_app_icon_style",
+                                R.string.row_notif_app_icon_style,
+                                R.array.notif_app_icon_style_labels,
+                                listOf("0", "1"),
+                                "0",
+                                R.drawable.materialsymbols_ic_apps_rounded_filled,
+                                parent = "statusbar_colored_icons",
                             ),
                             LabRow.Toggle(
                                 Table.System,
