@@ -84,6 +84,8 @@
         <item>Compose dialog</item>
         <item>Compose bottom sheet</item>
     </string-array>
+    <string name="row_scroll_bounce">Scroll bounce</string>
+    <string name="row_scroll_bounce_summary">Spring overscroll, strength and edge haptics</string>
     <string name="row_screen_off_animation">Screen off animation</string>
     <string-array name="screen_off_animation_labels">
         <item>Fade</item>

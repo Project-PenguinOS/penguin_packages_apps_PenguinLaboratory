@@ -642,6 +642,12 @@ object LabTabs {
                                 R.string.row_display_engine_summary,
                                 R.drawable.materialsymbols_ic_contrast_rounded_filled,
                             ),
+                            LabRow.Link(
+                                "$S.display.ScrollBounceSettings",
+                                R.string.row_scroll_bounce,
+                                R.string.row_scroll_bounce_summary,
+                                R.drawable.materialsymbols_ic_gesture_rounded_filled,
+                            ),
                             LabRow.Toggle(
                                 Table.System,
                                 "block_wallpaper_dimming",
