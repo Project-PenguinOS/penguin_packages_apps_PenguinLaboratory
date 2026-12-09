@@ -184,7 +184,7 @@
     <string name="liquid_glass_look_reset">Reset appearance</string>
     <string name="liquid_glass_hint">Applies to every blurred surface at once.</string>
     <string name="tab_bars_header">In apps</string>
-    <string name="tab_bars_use">Glass tab bars</string>
+    <string name="tab_bars_use">Glass tab bars (Beta)</string>
     <string name="tab_bars_use_summary">Float apps\' bottom bars as a Lab-style glass capsule with a sliding navigator</string>
     <string name="tab_bars_apps_title">Choose apps</string>
     <string name="tab_bars_apps_summary">Bars float over the app like the Lab\'s. Turn glass off for an app, or keep its content above the bar</string>
