@@ -78,6 +78,12 @@
     </string-array>
     <string name="row_water_fullscreen">Full-screen water ripple</string>
     <string name="row_water_fullscreen_summary">The water unlock animation spreads across the whole screen</string>
+    <string name="row_package_installer_style">Package installer style</string>
+    <string-array name="package_installer_style_labels">
+        <item>AOSP</item>
+        <item>Compose dialog</item>
+        <item>Compose bottom sheet</item>
+    </string-array>
     <string name="row_screen_off_animation">Screen off animation</string>
     <string-array name="screen_off_animation_labels">
         <item>Fade</item>

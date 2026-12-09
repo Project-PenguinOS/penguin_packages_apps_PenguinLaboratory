@@ -616,6 +616,15 @@ object LabTabs {
                                 R.string.row_monet_summary,
                                 R.drawable.materialsymbols_ic_format_paint_rounded_filled,
                             ),
+                            LabRow.Choice(
+                                Table.Secure,
+                                "package_installer_style",
+                                R.string.row_package_installer_style,
+                                R.array.package_installer_style_labels,
+                                listOf("0", "1", "2"),
+                                "1",
+                                R.drawable.materialsymbols_ic_install_mobile_rounded_filled,
+                            ),
                         ),
                     ),
                     LabSection(
