@@ -268,6 +268,32 @@ class LiquidGlassActivity : ComponentActivity() {
                         )
                     }
                 }
+                item { SectionHeader(stringResource(R.string.background_blur_header)) }
+                item {
+                    SegmentedGroup {
+                        PercentItem(
+                            title = stringResource(R.string.background_blur),
+                            value =
+                                Settings.System.getInt(
+                                    context.contentResolver,
+                                    BLUR_INTENSITY_KEY,
+                                    100,
+                                ).coerceIn(0, 200) / 200f,
+                            onValueChange = {
+                                Settings.System.putInt(
+                                    context.contentResolver,
+                                    BLUR_INTENSITY_KEY,
+                                    Math.round(it * 200),
+                                )
+                            },
+                            index = 0,
+                            count = 1,
+                            icon = R.drawable.materialsymbols_ic_blur_on_rounded_filled,
+                            scale = 2f,
+                        )
+                    }
+                }
+                item { Footer(R.string.background_blur_summary) }
                 item { SectionHeader(stringResource(R.string.liquid_glass_style_header)) }
                 item {
                     ConnectedChoice(
@@ -642,3 +668,6 @@ class LiquidGlassActivity : ComponentActivity() {
         }
     }
 }
+
+// Settings.System.BLUR_INTENSITY: scales the shade, bouncer, app drawer and recents blur.
+private const val BLUR_INTENSITY_KEY = "blur_intensity"

@@ -151,7 +151,10 @@
     <string name="dex_pc_hint">On a Windows PC, turn on USB debugging and open the PenguinOS DeX app.</string>
 
     <!-- Liquid Glass -->
-    <string name="liquid_glass_title">Liquid Glass</string>
+    <string name="liquid_glass_title">Liquid Glass &amp; Blur</string>
+    <string name="background_blur_header">Background blur</string>
+    <string name="background_blur">Blur strength</string>
+    <string name="background_blur_summary">How strongly the wallpaper and apps blur behind notifications, Quick Settings, the bouncer, the app drawer and recents. Works with or without Liquid Glass. 0% turns the blur off.</string>
     <string name="liquid_glass_entry_summary">Glass that bends and catches the light</string>
     <string name="liquid_glass_style_header">Style</string>
     <string name="liquid_glass_style_ios">iOS</string>
