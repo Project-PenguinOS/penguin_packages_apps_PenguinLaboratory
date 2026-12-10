@@ -229,6 +229,7 @@ object LabTabs {
                                 "notification_icons_center_aligned",
                                 R.string.row_notif_icons_center,
                                 R.string.row_notif_icons_center_summary,
+                                default = true,
                                 icon = R.drawable.materialsymbols_ic_align_horizontal_center_rounded_filled,
                             ),
                             LabRow.Toggle(

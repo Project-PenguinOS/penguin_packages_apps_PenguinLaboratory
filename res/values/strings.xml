@@ -259,6 +259,8 @@
     <string name="hybrid_rendering_hint">Changing a choice closes that app if it is running; it uses the new renderer the next time it opens. An app that crashes right after starting on Vulkan goes back to OpenGL on its own.</string>
     <string name="experiments_ls_now_bar">Now bar</string>
     <string name="experiments_ls_now_bar_summary">Swipe the lock screen player down to fold it and the notifications into a pill and show the artwork</string>
+    <string name="experiments_ls_now_bar_notifications">Notifications in the now bar</string>
+    <string name="experiments_ls_now_bar_notifications_summary">Show the lock screen notification pill in the now bar instead, on the lock screen and the always-on display</string>
     <string name="experiments_ls_now_bar_art">Show artwork when folded</string>
     <string name="experiments_ls_now_bar_art_summary">Fill the lock screen with the album art behind the now bar. Off, or pulled down again, the wallpaper shows instead</string>
     <string name="experiments_ls_lock_icon_top">Lock icon at the top</string>
