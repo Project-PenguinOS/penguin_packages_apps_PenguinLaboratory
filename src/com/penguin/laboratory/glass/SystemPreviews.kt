@@ -13,10 +13,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -185,7 +185,7 @@ internal fun QsPreview() {
         }
     }
 
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxWidth()
             .padding(bottom = 8.dp)
             .height(208.dp)
@@ -193,39 +193,40 @@ internal fun QsPreview() {
     ) {
         PreviewBackdrop(backdrop, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(dim))
-        Row(
-            Modifier.fillMaxSize().padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile(R.drawable.materialsymbols_ic_network_wifi_rounded_filled, true, Modifier.weight(1f).aspectRatio(1f))
-                    Tile(R.drawable.materialsymbols_ic_signal_cellular_alt_rounded_filled, false, Modifier.weight(1f).aspectRatio(1f))
+        // Square tiles sized by the height, smaller when the width is short, and centred so a wide
+        // preview doesn't stretch them.
+        val gap = 10.dp
+        val tile = minOf((maxHeight - 28.dp - gap) / 2, (maxWidth - 28.dp - gap * 3) / 4)
+        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Tile(R.drawable.materialsymbols_ic_network_wifi_rounded_filled, true, Modifier.size(tile))
+                    Tile(R.drawable.materialsymbols_ic_signal_cellular_alt_rounded_filled, false, Modifier.size(tile))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile(R.drawable.materialsymbols_ic_bedtime_rounded_filled, false, Modifier.weight(1f).aspectRatio(1f))
-                    Tile(R.drawable.materialsymbols_ic_screen_rotation_rounded_filled, true, Modifier.weight(1f).aspectRatio(1f))
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Tile(R.drawable.materialsymbols_ic_bedtime_rounded_filled, false, Modifier.size(tile))
+                    Tile(R.drawable.materialsymbols_ic_screen_rotation_rounded_filled, true, Modifier.size(tile))
                 }
             }
-            Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (icon in listOf(
-                    R.drawable.materialsymbols_ic_brightness_medium_rounded_filled,
-                    R.drawable.materialsymbols_ic_volume_up_rounded_filled,
-                )) {
-                    PreviewGlass(backdrop, tileShape, blur, control, look.highlight, Modifier.weight(1f).fillMaxSize()) {
+            for (icon in listOf(
+                R.drawable.materialsymbols_ic_brightness_medium_rounded_filled,
+                R.drawable.materialsymbols_ic_volume_up_rounded_filled,
+            )) {
+                PreviewGlass(backdrop, tileShape, blur, control, look.highlight, Modifier.width(tile).height(tile * 2 + gap)) {
+                    Box(Modifier.matchParentSize().clip(tileShape)) {
                         Box(
                             Modifier.align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .fillMaxHeight(0.45f)
                                 .background(Color.White.copy(alpha = 0.9f))
                         )
-                        Icon(
-                            painterResource(icon),
-                            null,
-                            tint = Color(0xFF3A3A3C),
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(22.dp),
-                        )
                     }
+                    Icon(
+                        painterResource(icon),
+                        null,
+                        tint = Color(0xFF3A3A3C),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp).size(22.dp),
+                    )
                 }
             }
         }
