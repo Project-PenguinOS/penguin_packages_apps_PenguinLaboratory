@@ -335,6 +335,45 @@ object LabTabs {
                         ),
                     ),
                     LabSection(
+                        R.string.section_lock_now_bar,
+                        listOf(
+                            LabRow.Toggle(
+                                Table.System,
+                                "ls_now_bar",
+                                R.string.row_now_bar,
+                                R.string.row_now_bar_summary,
+                                default = true,
+                                icon = R.drawable.materialsymbols_ic_music_note_rounded_filled,
+                            ),
+                            LabRow.Toggle(
+                                Table.System,
+                                "ls_now_bar_art",
+                                R.string.row_now_bar_art,
+                                R.string.row_now_bar_art_summary,
+                                default = true,
+                                icon = R.drawable.materialsymbols_ic_wallpaper_rounded_filled,
+                                parent = "ls_now_bar",
+                            ),
+                            LabRow.Toggle(
+                                Table.System,
+                                "ls_now_bar_notifications",
+                                R.string.row_now_bar_notifications,
+                                R.string.row_now_bar_notifications_summary,
+                                default = true,
+                                icon = R.drawable.materialsymbols_ic_notifications_active_rounded_filled,
+                                parent = "ls_now_bar",
+                            ),
+                            LabRow.Toggle(
+                                Table.System,
+                                "ls_now_bar_ambient_pulse",
+                                R.string.row_now_bar_ambient_pulse,
+                                R.string.row_now_bar_ambient_pulse_summary,
+                                icon = R.drawable.materialsymbols_ic_notifications_active_rounded_filled,
+                                parent = "ls_now_bar",
+                            ),
+                        ),
+                    ),
+                    LabSection(
                         R.string.section_lock_more,
                         listOf(
                             LabRow.Link(

@@ -56,32 +56,6 @@ object ExperimentsStore {
     val lockScreen =
         listOf(
             Experiment(
-                "ls_now_bar",
-                secure = false,
-                R.string.experiments_ls_now_bar,
-                R.string.experiments_ls_now_bar_summary,
-                R.drawable.materialsymbols_ic_music_note_rounded_filled,
-                defaultOn = true,
-            ),
-            Experiment(
-                "ls_now_bar_art",
-                secure = false,
-                R.string.experiments_ls_now_bar_art,
-                R.string.experiments_ls_now_bar_art_summary,
-                R.drawable.materialsymbols_ic_wallpaper_rounded_filled,
-                dependsOn = "ls_now_bar",
-                defaultOn = true,
-            ),
-            Experiment(
-                "ls_now_bar_notifications",
-                secure = false,
-                R.string.experiments_ls_now_bar_notifications,
-                R.string.experiments_ls_now_bar_notifications_summary,
-                R.drawable.materialsymbols_ic_notifications_active_rounded_filled,
-                dependsOn = "ls_now_bar",
-                defaultOn = true,
-            ),
-            Experiment(
                 "ls_lock_icon_top",
                 secure = false,
                 R.string.experiments_ls_lock_icon_top,
