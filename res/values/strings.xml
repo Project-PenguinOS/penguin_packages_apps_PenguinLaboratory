@@ -257,6 +257,15 @@
     <string name="hybrid_rendering_launcher">Use OpenGL for the launcher</string>
     <string name="hybrid_rendering_apps">Apps that use OpenGL</string>
     <string name="hybrid_rendering_hint">Changing a choice closes that app if it is running; it uses the new renderer the next time it opens. An app that crashes right after starting on Vulkan goes back to OpenGL on its own.</string>
+    <string name="hybrid_rendering_summary_gl">Run apps that do better on Vulkan with it</string>
+    <string name="hybrid_rendering_enable_summary_gl">Apps keep OpenGL unless you pick them below</string>
+    <string name="hybrid_rendering_systemui_vk">Use Vulkan for System UI</string>
+    <string name="hybrid_rendering_launcher_vk">Use Vulkan for the launcher</string>
+    <string name="hybrid_rendering_apps_vk">Apps that use Vulkan</string>
+    <string name="hybrid_rendering_hint_gl">Changing a choice closes that app if it is running; it uses the new renderer the next time it opens. An app that crashes right after starting on Vulkan goes back to OpenGL on its own, and apps use OpenGL where Vulkan is not available.</string>
+    <string name="hybrid_rendering_composition">Use Vulkan for system composition</string>
+    <string name="hybrid_rendering_composition_summary">Can smooth frame pacing with background blur. Falls back to OpenGL where Vulkan fails to start. Restart to apply</string>
+    <string name="hybrid_rendering_composition_fixed">This device chooses its own composition backend</string>
     <string name="experiments_ls_lock_icon_top">Lock icon at the top</string>
     <string name="experiments_ls_lock_icon_top_summary">Show the padlock under the status bar and give its space to the lock screen content</string>
     <string name="experiments_ls_media_expand">iOS-style lock screen media art</string>

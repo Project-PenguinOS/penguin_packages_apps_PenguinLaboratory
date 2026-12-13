@@ -62,9 +62,20 @@ object HybridRenderingStore {
     const val SYSTEMUI = "hybrid_rendering_systemui"
     const val LAUNCHER = "hybrid_rendering_launcher"
     private const val APPS = "hybrid_rendering_apps"
+    /** Set by the system: whether apps default to Vulkan, so a pick moves them to OpenGL. */
+    private const val DEFAULT_VULKAN = "hybrid_rendering_default_vulkan"
+    /** SurfaceFlinger's Vulkan RenderEngine, applied by the system at the next boot. */
+    const val COMPOSITION = "hybrid_rendering_vulkan_composition"
+    /** Set by the system when the device picks SurfaceFlinger's backend itself. */
+    private const val COMPOSITION_FIXED = "hybrid_rendering_vulkan_composition_fixed"
 
     fun get(context: Context, key: String) =
         Settings.Global.getInt(context.contentResolver, key, 0) != 0
+
+    fun defaultVulkan(context: Context) =
+        Settings.Global.getInt(context.contentResolver, DEFAULT_VULKAN, 1) != 0
+
+    fun compositionFixed(context: Context) = get(context, COMPOSITION_FIXED)
 
     fun put(context: Context, key: String, on: Boolean) {
         Settings.Global.putInt(context.contentResolver, key, if (on) 1 else 0)
@@ -118,6 +129,12 @@ class HybridRenderingActivity : ComponentActivity() {
         var enabled by remember { mutableStateOf(HybridRenderingStore.get(context, HybridRenderingStore.ENABLED)) }
         var systemUi by remember { mutableStateOf(HybridRenderingStore.get(context, HybridRenderingStore.SYSTEMUI)) }
         var launcherGl by remember { mutableStateOf(HybridRenderingStore.get(context, HybridRenderingStore.LAUNCHER)) }
+        var composition by remember {
+            mutableStateOf(HybridRenderingStore.get(context, HybridRenderingStore.COMPOSITION))
+        }
+        // A pick moves an app off the device's default renderer, whichever that is.
+        val vulkanDefault = remember { HybridRenderingStore.defaultVulkan(context) }
+        val compositionFixed = remember { HybridRenderingStore.compositionFixed(context) }
         val openGl = remember {
             mutableStateMapOf<String, Boolean>().apply {
                 HybridRenderingStore.apps(context).forEach { put(it, true) }
@@ -130,7 +147,14 @@ class HybridRenderingActivity : ComponentActivity() {
             topBar = {
                 MediumFlexibleTopAppBar(
                     title = { Text(stringResource(R.string.hybrid_rendering_title)) },
-                    subtitle = { Text(stringResource(R.string.hybrid_rendering_summary)) },
+                    subtitle = {
+                        Text(
+                            stringResource(
+                                if (vulkanDefault) R.string.hybrid_rendering_summary
+                                else R.string.hybrid_rendering_summary_gl
+                            )
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = { finish() }) {
                             Icon(painterResource(R.drawable.ic_back), contentDescription = null)
@@ -158,18 +182,26 @@ class HybridRenderingActivity : ComponentActivity() {
                     SegmentedGroup {
                         SwitchItem(
                             title = stringResource(R.string.hybrid_rendering_enable),
-                            supporting = stringResource(R.string.hybrid_rendering_enable_summary),
+                            supporting =
+                                stringResource(
+                                    if (vulkanDefault) R.string.hybrid_rendering_enable_summary
+                                    else R.string.hybrid_rendering_enable_summary_gl
+                                ),
                             checked = enabled,
                             onCheckedChange = {
                                 HybridRenderingStore.put(context, HybridRenderingStore.ENABLED, it)
                                 enabled = it
                             },
                             index = 0,
-                            count = 3,
+                            count = 4,
                             icon = R.drawable.materialsymbols_ic_layers_rounded_filled,
                         )
                         SwitchItem(
-                            title = stringResource(R.string.hybrid_rendering_systemui),
+                            title =
+                                stringResource(
+                                    if (vulkanDefault) R.string.hybrid_rendering_systemui
+                                    else R.string.hybrid_rendering_systemui_vk
+                                ),
                             supporting = stringResource(R.string.hybrid_rendering_systemui_summary),
                             checked = systemUi,
                             onCheckedChange = {
@@ -177,25 +209,54 @@ class HybridRenderingActivity : ComponentActivity() {
                                 systemUi = it
                             },
                             index = 1,
-                            count = 3,
+                            count = 4,
                             icon = R.drawable.materialsymbols_ic_top_panel_open_rounded_filled,
                             enabled = enabled,
                         )
                         SwitchItem(
-                            title = stringResource(R.string.hybrid_rendering_launcher),
+                            title =
+                                stringResource(
+                                    if (vulkanDefault) R.string.hybrid_rendering_launcher
+                                    else R.string.hybrid_rendering_launcher_vk
+                                ),
                             checked = launcherGl,
                             onCheckedChange = {
                                 HybridRenderingStore.put(context, HybridRenderingStore.LAUNCHER, it)
                                 launcherGl = it
                             },
                             index = 2,
-                            count = 3,
+                            count = 4,
                             icon = R.drawable.materialsymbols_ic_apps_rounded_filled,
                             enabled = enabled,
                         )
+                        // Not tied to the per-app switch: this is how the screen is composed.
+                        SwitchItem(
+                            title = stringResource(R.string.hybrid_rendering_composition),
+                            supporting =
+                                stringResource(
+                                    if (compositionFixed) R.string.hybrid_rendering_composition_fixed
+                                    else R.string.hybrid_rendering_composition_summary
+                                ),
+                            checked = composition,
+                            onCheckedChange = {
+                                HybridRenderingStore.put(context, HybridRenderingStore.COMPOSITION, it)
+                                composition = it
+                            },
+                            index = 3,
+                            count = 4,
+                            icon = R.drawable.materialsymbols_ic_layers_rounded_filled,
+                            enabled = !compositionFixed,
+                        )
                     }
                 }
-                item { SectionHeader(stringResource(R.string.hybrid_rendering_apps)) }
+                item {
+                    SectionHeader(
+                        stringResource(
+                            if (vulkanDefault) R.string.hybrid_rendering_apps
+                            else R.string.hybrid_rendering_apps_vk
+                        )
+                    )
+                }
                 itemsIndexed(apps, key = { _, app -> app.pkg }) { index, app ->
                     SegmentedBlock(index = index, count = apps.size, modifier = Modifier.padding(bottom = 2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,7 +280,10 @@ class HybridRenderingActivity : ComponentActivity() {
                 }
                 item {
                     Text(
-                        stringResource(R.string.hybrid_rendering_hint),
+                        stringResource(
+                            if (vulkanDefault) R.string.hybrid_rendering_hint
+                            else R.string.hybrid_rendering_hint_gl
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
