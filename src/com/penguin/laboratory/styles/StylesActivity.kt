@@ -77,6 +77,8 @@ object StylesStore {
     const val QS_PANEL = "qs_panel_style"
     const val QS_FOLDER = "qs_connectivity_folder"
     const val SHADE_BLUR = "qs_blur_enabled"
+    const val SHADE_MEDIA = "notification_shade_media"
+    const val CARD_STACK = "notification_card_stack"
     const val QS_ONE_UI = "qs_oneui_experimental"
     const val VOLUME_PANEL = "volume_panel_style"
     const val POWER_MENU = "power_menu_style"
@@ -189,6 +191,14 @@ class StylesActivity : ComponentActivity() {
             }
         var dualTone by
             remember(generation) { mutableStateOf(LiquidGlassStore.isPlainDualTone(context)) }
+        var shadeMedia by
+            remember(generation) {
+                mutableStateOf(StylesStore.get(context, StylesStore.SHADE_MEDIA, 1) != 0)
+            }
+        var cardStack by
+            remember(generation) {
+                mutableStateOf(StylesStore.get(context, StylesStore.CARD_STACK, 1) != 0)
+            }
         var volume by
             remember(generation) { mutableStateOf(StylesStore.get(context, StylesStore.VOLUME_PANEL, 0)) }
         var power by
@@ -265,7 +275,7 @@ class StylesActivity : ComponentActivity() {
                     SegmentedGroup {
                         // The styles differ in layout more than in name, so pictures of each.
                         val labels = StylesStore.qsPanel.associate { it.value to it.label }
-                        SegmentedBlock(index = 0, count = 4) {
+                        SegmentedBlock(index = 0, count = 6) {
                             Text(
                                 stringResource(R.string.styles_qs_style),
                                 style = MaterialTheme.typography.bodyLarge,
@@ -299,7 +309,7 @@ class StylesActivity : ComponentActivity() {
                                 folder = it
                             },
                             index = 1,
-                            count = 4,
+                            count = 6,
                             icon = R.drawable.materialsymbols_ic_grid_view_rounded_filled,
                         )
                         SwitchItem(
@@ -311,7 +321,7 @@ class StylesActivity : ComponentActivity() {
                                 shadeBlur = it
                             },
                             index = 2,
-                            count = 4,
+                            count = 6,
                             icon = R.drawable.materialsymbols_ic_blur_on_rounded_filled,
                         )
                         SwitchItem(
@@ -323,8 +333,32 @@ class StylesActivity : ComponentActivity() {
                                 dualTone = it
                             },
                             index = 3,
-                            count = 4,
+                            count = 6,
                             icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
+                        )
+                        SwitchItem(
+                            title = stringResource(R.string.styles_shade_media),
+                            supporting = stringResource(R.string.styles_shade_media_summary),
+                            checked = shadeMedia,
+                            onCheckedChange = {
+                                StylesStore.put(context, StylesStore.SHADE_MEDIA, if (it) 1 else 0)
+                                shadeMedia = it
+                            },
+                            index = 4,
+                            count = 6,
+                            icon = R.drawable.materialsymbols_ic_queue_music_rounded_filled,
+                        )
+                        SwitchItem(
+                            title = stringResource(R.string.styles_card_stack),
+                            supporting = stringResource(R.string.styles_card_stack_summary),
+                            checked = cardStack,
+                            onCheckedChange = {
+                                StylesStore.put(context, StylesStore.CARD_STACK, if (it) 1 else 0)
+                                cardStack = it
+                            },
+                            index = 5,
+                            count = 6,
+                            icon = R.drawable.materialsymbols_ic_layers_rounded_filled,
                         )
                     }
                 }

@@ -214,6 +214,10 @@
     <string name="styles_qs_folder_summary">Group Wi-Fi, mobile data and Bluetooth into one Quick Settings card</string>
     <string name="styles_shade_blur">Shade blur</string>
     <string name="styles_shade_blur_summary">Blur behind Quick Settings and notifications. Off, the panels are solid. Other blurs stay as they are</string>
+    <string name="styles_shade_media">Media in notifications</string>
+    <string name="styles_shade_media_summary">Show the media player above the notifications in the split shade</string>
+    <string name="styles_card_stack">Stacked notifications</string>
+    <string name="styles_card_stack_summary">Notifications that do not fit stack up as cards at the bottom of the notification shade, instead of a row of icons</string>
     <string name="styles_volume_title">Volume panel</string>
     <string name="styles_volume_expandable">Expandable</string>
     <string name="styles_volume_oneui">One UI</string>
