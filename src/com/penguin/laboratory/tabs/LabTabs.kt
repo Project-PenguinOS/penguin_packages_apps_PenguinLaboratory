@@ -550,6 +550,18 @@ object LabTabs {
                         ),
                         largeScreenOnly = true,
                     ),
+                    LabSection(
+                        R.string.section_multitasking,
+                        listOf(
+                            LabRow.Toggle(
+                                Table.Global,
+                                "penguin_floating_windows",
+                                R.string.row_floating_windows,
+                                R.string.row_floating_windows_summary,
+                                icon = R.drawable.ic_floating_windows,
+                            ),
+                        ),
+                    ),
                 ),
             ),
             LabTab(
