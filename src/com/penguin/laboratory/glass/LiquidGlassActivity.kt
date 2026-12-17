@@ -459,6 +459,10 @@ class LiquidGlassActivity : ComponentActivity() {
                     }
                 }
 
+                item { EdgeHighlightSection { Footer(it) } }
+                item { LockScreenGlassSection { Footer(it) } }
+                item { HomeGlassSection(enabled) { Footer(it) } }
+
                 item { SectionHeader(stringResource(R.string.liquid_glass_shade_header)) }
                 item {
                     SegmentedGroup {

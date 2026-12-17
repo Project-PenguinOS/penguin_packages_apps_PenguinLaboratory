@@ -338,4 +338,37 @@
     <string name="font_weight_semibold">Semibold</string>
     <string name="font_weight_bold">Bold</string>
     <string name="font_weight_black">Black</string>
+
+    <!-- Liquid Glass: tint and edge highlight (from Evolution X), lock screen and home screen -->
+    <string name="liquid_glass_rim_header">Edge highlight and tint</string>
+    <string name="liquid_glass_rim">Edge highlight</string>
+    <string name="liquid_glass_rim_summary">A lit rim around glass and blurred surfaces</string>
+    <string name="liquid_glass_rim_strength">Highlight strength</string>
+    <string name="liquid_glass_rim_angle">Light angle</string>
+    <string name="liquid_glass_rim_style_frosted">Frosted</string>
+    <string name="liquid_glass_rim_style_directional">Directional glass</string>
+    <string name="liquid_glass_rim_footer">Replaces the glass rim in the shade, on notifications and the lock screen, in dialogs and on the home screen.</string>
+    <string name="liquid_glass_blur_tint">Tint blur</string>
+    <string name="liquid_glass_blur_tint_summary">Lay a colour wash over glass and blurred surfaces</string>
+    <string name="liquid_glass_blur_tint_intensity">Tint intensity</string>
+    <string name="liquid_glass_blur_tint_accent">Accent</string>
+    <string name="liquid_glass_blur_tint_secondary">Secondary accent</string>
+    <string name="liquid_glass_lock_header">Lock screen</string>
+    <string name="liquid_glass_lock_clock">Clock glass</string>
+    <string name="liquid_glass_lock_clock_summary">Fill the clock with the blurred wallpaper, like glass</string>
+    <string name="liquid_glass_lock_date">Date and weather glass</string>
+    <string name="liquid_glass_lock_date_summary">Draw the date and weather as glass too</string>
+    <string name="liquid_glass_lock_blur">Lock screen blur</string>
+    <string name="liquid_glass_lock_footer">The glass follows the lock screen wallpaper and turns off on the always-on display. Lock screen blur sets the frost of the clock glass and of the notification cards on the lock screen.</string>
+    <string name="liquid_glass_lock_preview_card" translatable="false">Messages  ·  See you at 7</string>
+    <string name="liquid_glass_lock_preview_date" translatable="false">Wed 16  ·  21°</string>
+    <string name="liquid_glass_lock_preview_time" translatable="false">9:41</string>
+    <string name="liquid_glass_home_header">Home screen</string>
+    <string name="liquid_glass_home_folders">Folder glass</string>
+    <string name="liquid_glass_home_folders_summary">A light glass veil and lit rim on folders</string>
+    <string name="liquid_glass_home_search">Search pill glass</string>
+    <string name="liquid_glass_home_search_summary">Off gives the search pill a plain fill</string>
+    <string name="liquid_glass_home_blur">Launcher blur</string>
+    <string name="liquid_glass_home_footer">Launcher blur sets the frost of folders and the search pill. Folder glass needs Liquid Glass on; the frosted folder tile itself is switched in the launcher\'s home settings.</string>
+    <string name="liquid_glass_home_preview_search">Search</string>
 </resources>
