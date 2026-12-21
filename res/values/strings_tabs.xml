@@ -275,6 +275,8 @@
         <item>OneUI</item>
         <item>COS</item>
     </string-array>
+    <string name="row_media_player_top">Player below clock</string>
+    <string name="row_media_player_top_summary">Keep the lock screen media player and notifications below the clock instead of above the lock icon</string>
     <string name="row_block_wallpaper_dim">Ignore wallpaper dimming</string>
     <string name="row_block_wallpaper_dim_summary">Apps can\'t dim the wallpaper</string>
 </resources>
