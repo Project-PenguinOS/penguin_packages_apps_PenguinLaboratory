@@ -323,6 +323,13 @@ object LabTabs {
                                 "0",
                                 R.drawable.materialsymbols_ic_music_note_rounded_filled,
                             ),
+                            LabRow.Toggle(
+                                Table.System,
+                                "ls_player_at_top",
+                                R.string.row_media_player_top,
+                                R.string.row_media_player_top_summary,
+                                icon = R.drawable.materialsymbols_ic_music_note_rounded_filled,
+                            ),
                             LabRow.Choice(
                                 Table.System,
                                 "lockscreen_display_timeout",
