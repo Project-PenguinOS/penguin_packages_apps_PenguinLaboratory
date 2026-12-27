@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * How glass looks, set on Penguin Laboratory's Liquid Glass page. The same settings drive the
@@ -38,7 +40,16 @@ data class GlassLook(
     val highlight: Float = 1f,
     /** Lens bend, 1 at the default 60%. */
     val refraction: Float = 1f,
+    /** Penguin Laboratory's Liquid lens, null when off; the system draws its glass this way too. */
+    val lens: Lens? = null,
 ) {
+    /**
+     * The rim is [depth] deep, shifts the backdrop by up to [bend], splits it by [chroma] and
+     * frosts the middle by [frost] (0-1).
+     */
+    @Immutable
+    data class Lens(val depth: Dp, val bend: Dp, val chroma: Float, val frost: Float)
+
     /** Colour laid over the glass for [tint]: white to lighten, black to darken. */
     fun tintColor(): Color =
         if (tint >= 0f) Color.White.copy(alpha = 0.35f * tint)
@@ -56,6 +67,22 @@ data class GlassLook(
         const val REFRACTION = "penguin_liquid_glass_refraction"
         val KEYS = listOf(BLUR, TINT, FROST, HIGHLIGHT, REFRACTION)
 
+        const val LENS = "penguin_liquid_glass_lens"
+        const val LENS_DEPTH = "penguin_liquid_glass_lens_depth"
+        const val LENS_BEND = "penguin_liquid_glass_lens_bend"
+        const val LENS_CHROMA = "penguin_liquid_glass_lens_chroma"
+        const val LENS_FROST = "penguin_liquid_glass_lens_frost"
+        val WATCHED = KEYS + listOf(LENS, LENS_DEPTH, LENS_BEND, LENS_CHROMA, LENS_FROST)
+
+        /** The lens for these percentages, mapped as SurfaceFlinger maps them. */
+        fun lens(depth: Int, bend: Int, chroma: Int, frost: Int) =
+            Lens(
+                depth = (3f + depth.coerceIn(0, 100) * 0.13f).dp,
+                bend = (bend.coerceIn(0, 100) * 0.32f).dp,
+                chroma = chroma.coerceIn(0, 100) * 0.012f,
+                frost = frost.coerceIn(0, 100) / 100f,
+            )
+
         fun read(resolver: ContentResolver): GlassLook {
             fun get(key: String, def: Int) = Settings.Secure.getInt(resolver, key, def)
             return GlassLook(
@@ -64,6 +91,9 @@ data class GlassLook(
                 frost = get(FROST, 100).coerceIn(0, 200) / 100f,
                 highlight = get(HIGHLIGHT, 100).coerceIn(0, 200) / 100f,
                 refraction = get(REFRACTION, 60).coerceIn(0, 100) / 60f,
+                lens =
+                    if (get(LENS, 0) == 0) null
+                    else lens(get(LENS_DEPTH, 50), get(LENS_BEND, 60), get(LENS_CHROMA, 12), get(LENS_FROST, 0)),
             )
         }
     }
@@ -115,7 +145,7 @@ internal fun <T> rememberSecure(keys: List<String>, read: (Context) -> T): T {
 }
 
 @Composable
-fun rememberGlassLook(): GlassLook = rememberSecure(GlassLook.KEYS) { GlassLook.read(it.contentResolver) }
+fun rememberGlassLook(): GlassLook = rememberSecure(GlassLook.WATCHED) { GlassLook.read(it.contentResolver) }
 
 @Composable
 fun rememberGlassPlace(place: String): Boolean =

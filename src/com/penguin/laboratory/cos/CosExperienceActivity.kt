@@ -43,6 +43,8 @@ import com.penguin.laboratory.ui.SwitchItem
 
 object CosExperienceStore {
     private const val ALL = "penguin_cos_experience"
+    private const val CLOCK_STACKED = "penguin_cos_clock_stacked"
+    private const val NOTIF_SPACING = "penguin_cos_notif_spacing"
 
     enum class Part(
         val key: String,
@@ -125,6 +127,20 @@ object CosExperienceStore {
         Settings.Secure.putInt(context.contentResolver, part.key, if (on) 1 else 0)
     }
 
+    fun isClockStacked(context: Context) =
+        Settings.Secure.getInt(context.contentResolver, CLOCK_STACKED, 0) == 1
+
+    fun setClockStacked(context: Context, on: Boolean) {
+        Settings.Secure.putInt(context.contentResolver, CLOCK_STACKED, if (on) 1 else 0)
+    }
+
+    fun isNotifSpacing(context: Context) =
+        Settings.Secure.getInt(context.contentResolver, NOTIF_SPACING, 0) == 1
+
+    fun setNotifSpacing(context: Context, on: Boolean) {
+        Settings.Secure.putInt(context.contentResolver, NOTIF_SPACING, if (on) 1 else 0)
+    }
+
     fun onCount(context: Context) = Part.entries.count { isOn(context, it) }
 
     fun setAll(context: Context, on: Boolean) {
@@ -147,6 +163,8 @@ class CosExperienceActivity : ComponentActivity() {
         var on by remember {
             mutableStateOf(parts.associateWith { CosExperienceStore.isOn(this, it) })
         }
+        var stacked by remember { mutableStateOf(CosExperienceStore.isClockStacked(this)) }
+        var spacing by remember { mutableStateOf(CosExperienceStore.isNotifSpacing(this)) }
         val everything = on.values.all { it }
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
@@ -212,6 +230,48 @@ class CosExperienceActivity : ComponentActivity() {
                                 icon = part.icon,
                             )
                         }
+                    }
+                }
+                if (on.getValue(CosExperienceStore.Part.Clock)) {
+                    item { SectionHeader(stringResource(R.string.cos_clock)) }
+                    item {
+                        SegmentedGroup {
+                            SwitchItem(
+                                title = stringResource(R.string.cos_clock_stacked),
+                                supporting = stringResource(R.string.cos_clock_stacked_summary),
+                                checked = stacked,
+                                onCheckedChange = { checked ->
+                                    CosExperienceStore.setClockStacked(
+                                        this@CosExperienceActivity,
+                                        checked,
+                                    )
+                                    stacked = checked
+                                },
+                                index = 0,
+                                count = 1,
+                                icon = R.drawable.materialsymbols_ic_schedule_rounded_filled,
+                            )
+                        }
+                    }
+                }
+                item { SectionHeader(stringResource(R.string.cos_notifications_header)) }
+                item {
+                    SegmentedGroup {
+                        SwitchItem(
+                            title = stringResource(R.string.cos_notif_spacing),
+                            supporting = stringResource(R.string.cos_notif_spacing_summary),
+                            checked = spacing,
+                            onCheckedChange = { checked ->
+                                CosExperienceStore.setNotifSpacing(
+                                    this@CosExperienceActivity,
+                                    checked,
+                                )
+                                spacing = checked
+                            },
+                            index = 0,
+                            count = 1,
+                            icon = R.drawable.materialsymbols_ic_notifications_active_rounded_filled,
+                        )
                     }
                 }
                 item {

@@ -131,6 +131,47 @@ half4 main(float2 p) {
 }
 """
 
+// Same lens as SurfaceFlinger's (renderengine BlurFilter).
+private const val LIQUID_LENS =
+    """
+uniform shader content;
+uniform float2 size;
+uniform float radius;
+uniform float bevel;
+uniform float refraction;
+uniform float chromatic;
+uniform float edgePow;
+uniform float vibrancy;
+half4 main(float2 xy) {
+    float2 hs = size * 0.5;
+    float2 c = xy - hs;
+    float minHalf = max(min(hs.x, hs.y), 0.0);
+    float r = clamp(radius, 0.0, minHalf);
+    float2 k = abs(c) - hs + r;
+    float sd = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - r;
+    float h = min(bevel, minHalf * 0.5);
+    half4 base = content.eval(xy);
+    half3 color = base.rgb;
+    if (h >= 1.0 && -sd < h) {
+        float x = clamp(1.0 + min(sd, 0.0) / h, 0.0, 1.0);
+        float bend = 1.0 - pow(max(1.0 - pow(x, edgePow), 0.0), 1.0 / edgePow);
+        float2 q = abs(c) - hs + min(r * 1.5, minHalf);
+        float2 n = (q.x >= 0.0 || q.y >= 0.0)
+            ? normalize(max(q, 0.0) + 0.0001)
+            : (q.x >= q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+        n *= float2(c.x < 0.0 ? -1.0 : 1.0, c.y < 0.0 ? -1.0 : 1.0);
+        float2 dir = normalize(n + c / max(length(c), 0.001));
+        float disp = min(bend * refraction * h / bevel, minHalf + min(sd, 0.0));
+        float2 at = xy - dir * disp;
+        float2 split = dir * bend * chromatic * 0.3 * h;
+        color = half3(content.eval(at + split).r, content.eval(at).g, content.eval(at - split).b);
+    }
+    half luma = dot(color, half3(0.2126, 0.7152, 0.0722));
+    color = mix(half3(luma), color, half(vibrancy));
+    return half4(clamp(color, half3(0.0), half3(1.0)), base.a);
+}
+"""
+
 private val BarShape = RoundedCornerShape(percent = 50)
 internal val BarHeight = 64.dp
 
@@ -149,6 +190,7 @@ fun GlassSurface(
     val look = LocalGlassLook.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     val lens = remember { RuntimeShader(LENS) }
+    val liquidLens = remember { RuntimeShader(LIQUID_LENS) }
     Box(
         modifier
             .shadow(
@@ -167,14 +209,28 @@ fun GlassSurface(
                     .graphicsLayer {
                         clip = true
                         this.shape = shape
-                        lens.setFloatUniform("size", size.width, size.height)
-                        lens.setFloatUniform("radius", size.height / 2f)
-                        lens.setFloatUniform(
-                            "depth",
-                            (with(density) { 14.dp.toPx() } * look.refraction).coerceAtLeast(0.5f),
-                        )
-                        val blur = with(density) { 10.dp.toPx() } * look.blur
-                        val bend = RenderEffect.createRuntimeShaderEffect(lens, "content")
+                        val liquid = look.lens
+                        val bend =
+                            if (liquid != null) {
+                                liquidLens.setFloatUniform("size", size.width, size.height)
+                                liquidLens.setFloatUniform("radius", size.height / 2f)
+                                liquidLens.setFloatUniform("bevel", liquid.depth.toPx().coerceAtLeast(1f))
+                                liquidLens.setFloatUniform("refraction", liquid.bend.toPx())
+                                liquidLens.setFloatUniform("chromatic", liquid.chroma)
+                                liquidLens.setFloatUniform("edgePow", 2f)
+                                liquidLens.setFloatUniform("vibrancy", 1.5f)
+                                RenderEffect.createRuntimeShaderEffect(liquidLens, "content")
+                            } else {
+                                lens.setFloatUniform("size", size.width, size.height)
+                                lens.setFloatUniform("radius", size.height / 2f)
+                                lens.setFloatUniform(
+                                    "depth",
+                                    (with(density) { 14.dp.toPx() } * look.refraction).coerceAtLeast(0.5f),
+                                )
+                                RenderEffect.createRuntimeShaderEffect(lens, "content")
+                            }
+                        // The lens is clear unless frosted.
+                        val blur = with(density) { 10.dp.toPx() } * look.blur * (liquid?.frost ?: 1f)
                         renderEffect =
                             (if (blur > 0.5f) {
                                     RenderEffect.createChainEffect(

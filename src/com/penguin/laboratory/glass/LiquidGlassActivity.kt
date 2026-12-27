@@ -13,15 +13,26 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -39,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +78,7 @@ import com.penguin.laboratory.ui.rememberBackdrop
 /** Liquid Glass: the system's blurred surfaces drawn as glass that bends and catches light. */
 object LiquidGlassStore {
     /** Read by the window manager, which hands it to SurfaceFlinger. */
-    private const val KEY = "penguin_liquid_glass"
+    const val KEY = "penguin_liquid_glass"
 
     fun isEnabled(context: Context) = Settings.Secure.getInt(context.contentResolver, KEY, 0) != 0
 
@@ -76,7 +88,7 @@ object LiquidGlassStore {
 
     enum class Style { Ios, ColorOs }
 
-    private const val STYLE_KEY = "penguin_liquid_glass_style"
+    const val STYLE_KEY = "penguin_liquid_glass_style"
 
     fun style(context: Context) =
         if (Settings.Secure.getInt(context.contentResolver, STYLE_KEY, 0) == 1) Style.ColorOs
@@ -90,8 +102,34 @@ object LiquidGlassStore {
         )
     }
 
+    /**
+     * Read by the window manager, which hands it to SurfaceFlinger, and by the launcher and
+     * SystemUI.
+     */
+    const val LENS_KEY = "penguin_liquid_glass_lens"
+    const val LENS_DEPTH = "penguin_liquid_glass_lens_depth"
+    const val LENS_BEND = "penguin_liquid_glass_lens_bend"
+    const val LENS_CHROMA = "penguin_liquid_glass_lens_chroma"
+    const val LENS_FROST = "penguin_liquid_glass_lens_frost"
+    val LENS_KEYS = listOf(LENS_DEPTH, LENS_BEND, LENS_CHROMA, LENS_FROST)
+
+    fun isLens(context: Context) = Settings.Secure.getInt(context.contentResolver, LENS_KEY, 0) != 0
+
+    fun setLens(context: Context, enabled: Boolean) {
+        Settings.Secure.putInt(context.contentResolver, LENS_KEY, if (enabled) 1 else 0)
+    }
+
+    const val SHADE_WALLPAPER_KEY = "penguin_shade_lock_wallpaper"
+
+    fun isShadeWallpaper(context: Context) =
+        Settings.Secure.getInt(context.contentResolver, SHADE_WALLPAPER_KEY, 0) != 0
+
+    fun setShadeWallpaper(context: Context, enabled: Boolean) {
+        Settings.Secure.putInt(context.contentResolver, SHADE_WALLPAPER_KEY, if (enabled) 1 else 0)
+    }
+
     /** Glass in the shade; off gives Quick Settings and notifications the plain blur. */
-    private const val SHADE_KEY = "penguin_liquid_glass_shade"
+    const val SHADE_KEY = "penguin_liquid_glass_shade"
 
     fun isShade(context: Context) = Settings.Secure.getInt(context.contentResolver, SHADE_KEY, 1) != 0
 
@@ -150,16 +188,9 @@ object LiquidGlassStore {
         val KEYS = listOf(BLUR, TINT, FROST, HIGHLIGHT, DIM)
     }
 
-    fun resetQs(context: Context) {
-        Qs.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
-    }
-
-    fun resetNotif(context: Context) {
-        Notif.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
-    }
-
-    fun resetLook(context: Context) {
-        GlassLook.KEYS.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
+    /** Clears [keys], so each reads its default. */
+    fun reset(context: Context, keys: List<String>) {
+        keys.forEach { Settings.Secure.putString(context.contentResolver, it, null) }
     }
 }
 
@@ -194,42 +225,63 @@ class LiquidGlassActivity : ComponentActivity() {
                 false
             }
 
+    private enum class Page(val title: Int, val summary: Int, val icon: Int) {
+        Main(R.string.liquid_glass_title, R.string.liquid_glass_entry_summary,
+            R.drawable.materialsymbols_ic_water_drop_rounded_filled),
+        Glass(R.string.glass_page_glass, R.string.glass_page_glass_summary,
+            R.drawable.materialsymbols_ic_water_drop_rounded_filled),
+        Edge(R.string.liquid_glass_rim_header, R.string.glass_page_edge_summary,
+            R.drawable.materialsymbols_ic_highlight_rounded_filled),
+        Shade(R.string.glass_page_shade, R.string.glass_page_shade_summary,
+            R.drawable.materialsymbols_ic_tune_rounded_filled),
+        Lock(R.string.liquid_glass_lock_header, R.string.glass_page_lock_summary,
+            R.drawable.materialsymbols_ic_lock_rounded_filled),
+        Home(R.string.liquid_glass_home_header, R.string.glass_page_home_summary,
+            R.drawable.materialsymbols_ic_folder_rounded_filled),
+        Apps(R.string.glass_page_apps, R.string.glass_page_apps_summary,
+            R.drawable.materialsymbols_ic_apps_rounded_filled),
+    }
+
     @Composable
     private fun LiquidGlass() {
-        val context = this
-        var enabled by remember { mutableStateOf(LiquidGlassStore.isEnabled(context)) }
-        var tabBars by remember { mutableStateOf(TabBarStore.isEnabled(context)) }
-        var style by remember { mutableStateOf(LiquidGlassStore.style(context)) }
-        var dualTone by remember { mutableStateOf(LiquidGlassStore.isDualTone(context)) }
-        var plainDualTone by remember { mutableStateOf(LiquidGlassStore.isPlainDualTone(context)) }
-        var shade by remember { mutableStateOf(LiquidGlassStore.isShade(context)) }
-        val places = remember { Places.filter { installed(it.pkg) } }
-        val placeOn = remember { places.associate { it.id to mutableStateOf(GlassPlaces.isOn(context, it.id)) } }
-        // Bumped by Reset so the sliders read the defaults back.
-        var lookGeneration by remember { mutableIntStateOf(0) }
-        var notifGeneration by remember { mutableIntStateOf(0) }
-        var qsGeneration by remember { mutableIntStateOf(0) }
-        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-
-        @Composable
-        fun Footer(text: Int) {
-            Text(
-                stringResource(text),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        var page by rememberSaveable { mutableStateOf(Page.Main) }
+        BackHandler(enabled = page != Page.Main) { page = Page.Main }
+        val mainList = rememberLazyListState()
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                val into = if (targetState == Page.Main) -1 else 1
+                (slideInHorizontally { it / 8 * into } + fadeIn()) togetherWith
+                    (slideOutHorizontally { -it / 8 * into } + fadeOut())
+            },
+            label = "glass page",
+        ) { shown ->
+            GlassPage(
+                shown,
+                if (shown == Page.Main) mainList else rememberLazyListState(),
+                onOpen = { page = it },
+                onBack = { if (shown == Page.Main) finish() else page = Page.Main },
             )
         }
+    }
 
+    @Composable
+    private fun GlassPage(
+        page: Page,
+        listState: LazyListState,
+        onOpen: (Page) -> Unit,
+        onBack: () -> Unit,
+    ) {
+        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             topBar = {
                 MediumFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.liquid_glass_title)) },
-                    subtitle = { Text(stringResource(R.string.liquid_glass_entry_summary)) },
+                    title = { Text(stringResource(page.title)) },
+                    subtitle = { Text(stringResource(page.summary)) },
                     navigationIcon = {
-                        IconButton(onClick = { finish() }) {
+                        IconButton(onClick = onBack) {
                             Icon(painterResource(R.drawable.ic_back), contentDescription = null)
                         }
                     },
@@ -242,310 +294,387 @@ class LiquidGlassActivity : ComponentActivity() {
                 )
             },
         ) { padding ->
+            // Bumped by a preset or a reset, so everything reads its setting back.
+            var generation by remember { mutableIntStateOf(0) }
             LazyColumn(
+                state = listState,
                 contentPadding =
                     PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
                         top = padding.calculateTopPadding() + 8.dp,
                         bottom = padding.calculateBottomPadding() + 24.dp,
-                    )
+                    ),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                item { SectionHeader(stringResource(R.string.liquid_glass_system_header)) }
-                item {
-                    SegmentedGroup {
-                        SwitchItem(
-                            title = stringResource(R.string.liquid_glass_use),
-                            supporting = stringResource(R.string.liquid_glass_use_summary),
-                            checked = enabled,
-                            onCheckedChange = {
-                                LiquidGlassStore.setEnabled(context, it)
-                                enabled = it
-                            },
-                            index = 0,
-                            count = 1,
-                            icon = R.drawable.materialsymbols_ic_water_drop_rounded_filled,
-                        )
+                when (page) {
+                    Page.Main -> mainPage(generation, onOpen) { generation++ }
+                    Page.Glass -> glassPage(generation)
+                    Page.Edge ->
+                        item(key = "edge-$generation") { EdgeHighlightSection { Footer(it) } }
+                    Page.Shade -> shadePage(generation)
+                    Page.Lock ->
+                        item(key = "lock-$generation") { LockScreenGlassSection { Footer(it) } }
+                    Page.Home ->
+                        item(key = "home-$generation") {
+                            HomeGlassSection(LiquidGlassStore.isEnabled(this@LiquidGlassActivity)) {
+                                Footer(it)
+                            }
+                        }
+                    Page.Apps -> appsPage()
+                }
+                if (page != Page.Main && page != Page.Apps) {
+                    item(key = "reset") {
+                        ResetItem {
+                            reset(page)
+                            generation++
+                        }
                     }
                 }
-                item { SectionHeader(stringResource(R.string.background_blur_header)) }
-                item {
-                    SegmentedGroup {
-                        PercentItem(
-                            title = stringResource(R.string.background_blur),
-                            value =
-                                Settings.System.getInt(
-                                    context.contentResolver,
-                                    BLUR_INTENSITY_KEY,
-                                    100,
-                                ).coerceIn(0, 200) / 200f,
-                            onValueChange = {
-                                Settings.System.putInt(
-                                    context.contentResolver,
-                                    BLUR_INTENSITY_KEY,
-                                    Math.round(it * 200),
-                                )
-                            },
-                            index = 0,
-                            count = 1,
-                            icon = R.drawable.materialsymbols_ic_blur_on_rounded_filled,
-                            scale = 2f,
+            }
+        }
+    }
+
+    private fun reset(page: Page) {
+        val store = LiquidGlassStore
+        when (page) {
+            Page.Glass -> store.reset(this, GlassLook.KEYS + store.LENS_KEYS)
+            Page.Edge -> GlassRimStore.reset(this)
+            Page.Shade -> store.reset(this, LiquidGlassStore.Notif.KEYS + LiquidGlassStore.Qs.KEYS)
+            Page.Lock -> store.reset(this, PlaceGlassStore.LOCK_KEYS)
+            Page.Home -> store.reset(this, PlaceGlassStore.HOME_KEYS)
+            Page.Main,
+            Page.Apps -> {}
+        }
+    }
+
+    @Composable
+    private fun Footer(text: Int) {
+        Text(
+            stringResource(text),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+
+    @Composable
+    private fun ResetItem(onClick: () -> Unit) {
+        SegmentedGroup(Modifier.padding(top = 16.dp)) {
+            SegmentedListItem(
+                onClick = onClick,
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                leadingContent = {
+                    Icon(
+                        painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
+                        contentDescription = null,
+                    )
+                },
+            ) {
+                Text(stringResource(R.string.glass_page_reset))
+            }
+        }
+    }
+
+    private fun LazyListScope.mainPage(
+        generation: Int,
+        onOpen: (Page) -> Unit,
+        onPreset: () -> Unit,
+    ) {
+        val context = this@LiquidGlassActivity
+        item(key = "use-$generation") {
+            var enabled by remember { mutableStateOf(LiquidGlassStore.isEnabled(context)) }
+            SegmentedGroup {
+                SwitchItem(
+                    title = stringResource(R.string.liquid_glass_use),
+                    supporting = stringResource(R.string.liquid_glass_use_summary),
+                    checked = enabled,
+                    onCheckedChange = {
+                        LiquidGlassStore.setEnabled(context, it)
+                        enabled = it
+                    },
+                    index = 0,
+                    count = 1,
+                    icon = R.drawable.materialsymbols_ic_water_drop_rounded_filled,
+                )
+            }
+        }
+        item { SectionHeader(stringResource(R.string.glass_presets_header)) }
+        item(key = "presets") { GlassPresetRow(onPreset) }
+        item { Footer(R.string.glass_presets_summary) }
+
+        item { SectionHeader(stringResource(R.string.background_blur_header)) }
+        item(key = "background-blur-$generation") {
+            SegmentedGroup {
+                PercentItem(
+                    title = stringResource(R.string.background_blur),
+                    value =
+                        Settings.System.getInt(contentResolver, BLUR_INTENSITY_KEY, 100)
+                            .coerceIn(0, 200) / 200f,
+                    onValueChange = {
+                        Settings.System.putInt(
+                            contentResolver,
+                            BLUR_INTENSITY_KEY,
+                            Math.round(it * 200),
                         )
-                    }
-                }
-                item { Footer(R.string.background_blur_summary) }
-                item { SectionHeader(stringResource(R.string.liquid_glass_style_header)) }
-                item {
-                    ConnectedChoice(
-                        options = LiquidGlassStore.Style.entries,
-                        selected = style,
-                        onSelect = {
-                            LiquidGlassStore.setStyle(context, it)
-                            style = it
+                    },
+                    index = 0,
+                    count = 1,
+                    icon = R.drawable.materialsymbols_ic_blur_on_rounded_filled,
+                    scale = 2f,
+                )
+            }
+        }
+        item { Footer(R.string.background_blur_summary) }
+
+        item { SectionHeader(stringResource(R.string.glass_page_tune_header)) }
+        item {
+            val pages = Page.entries - Page.Main
+            SegmentedGroup {
+                pages.forEachIndexed { index, page ->
+                    SegmentedListItem(
+                        onClick = { onOpen(page) },
+                        shapes = ListItemDefaults.segmentedShapes(index, pages.size),
+                        leadingContent = {
+                            Icon(painterResource(page.icon), contentDescription = null)
                         },
-                        enabled = enabled,
-                        label = {
-                            stringResource(
-                                when (it) {
-                                    LiquidGlassStore.Style.Ios -> R.string.liquid_glass_style_ios
-                                    LiquidGlassStore.Style.ColorOs ->
-                                        R.string.liquid_glass_style_coloros
-                                }
+                        supportingContent = { Text(stringResource(page.summary)) },
+                    ) {
+                        Text(stringResource(page.title))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun LazyListScope.glassPage(generation: Int) {
+        val context = this@LiquidGlassActivity
+        item { Preview() }
+        item(key = "style") {
+            var style by remember { mutableStateOf(LiquidGlassStore.style(context)) }
+            Column {
+                SectionHeader(stringResource(R.string.liquid_glass_style_header))
+                ConnectedChoice(
+                    options = LiquidGlassStore.Style.entries,
+                    selected = style,
+                    onSelect = {
+                        LiquidGlassStore.setStyle(context, it)
+                        style = it
+                    },
+                    enabled = LiquidGlassStore.isEnabled(context),
+                    label = {
+                        stringResource(
+                            when (it) {
+                                LiquidGlassStore.Style.Ios -> R.string.liquid_glass_style_ios
+                                LiquidGlassStore.Style.ColorOs -> R.string.liquid_glass_style_coloros
+                            }
+                        )
+                    },
+                )
+                Footer(
+                    if (style == LiquidGlassStore.Style.ColorOs)
+                        R.string.liquid_glass_style_coloros_summary
+                    else R.string.liquid_glass_style_ios_summary
+                )
+            }
+        }
+
+        item { SectionHeader(stringResource(R.string.liquid_glass_look_header)) }
+        item(key = "look-$generation") {
+            SegmentedGroup {
+                LookSlider(R.string.liquid_glass_blur, GlassLook.BLUR, 100, 200, 0, 5,
+                    R.drawable.materialsymbols_ic_blur_on_rounded_filled)
+                TintSlider(R.string.liquid_glass_tint, GlassLook.TINT, 1, 5)
+                LookSlider(R.string.liquid_glass_frost, GlassLook.FROST, 100, 200, 2, 5,
+                    R.drawable.materialsymbols_ic_opacity_rounded_filled)
+                LookSlider(R.string.liquid_glass_highlight, GlassLook.HIGHLIGHT, 100, 200, 3, 5,
+                    R.drawable.materialsymbols_ic_flare_rounded_filled)
+                LookSlider(R.string.liquid_glass_refraction_header, GlassLook.REFRACTION, 60, 100, 4, 5,
+                    R.drawable.materialsymbols_ic_water_drop_rounded_filled)
+            }
+        }
+        item { Footer(R.string.liquid_glass_look_summary) }
+
+        item { SectionHeader(stringResource(R.string.liquid_glass_lens_header)) }
+        item(key = "lens-$generation") {
+            var lens by remember { mutableStateOf(LiquidGlassStore.isLens(context)) }
+            val count = if (lens) 5 else 1
+            SegmentedGroup {
+                SwitchItem(
+                    title = stringResource(R.string.liquid_glass_lens),
+                    supporting = stringResource(R.string.liquid_glass_lens_summary),
+                    checked = lens,
+                    onCheckedChange = {
+                        LiquidGlassStore.setLens(context, it)
+                        lens = it
+                    },
+                    index = 0,
+                    count = count,
+                    icon = R.drawable.materialsymbols_ic_water_drop_rounded_filled,
+                )
+                if (lens) {
+                    LookSlider(R.string.liquid_glass_lens_depth, LiquidGlassStore.LENS_DEPTH,
+                        50, 100, 1, count, R.drawable.materialsymbols_ic_opacity_rounded_filled)
+                    LookSlider(R.string.liquid_glass_lens_bend, LiquidGlassStore.LENS_BEND,
+                        60, 100, 2, count, R.drawable.materialsymbols_ic_water_drop_rounded_filled)
+                    LookSlider(R.string.liquid_glass_lens_chroma, LiquidGlassStore.LENS_CHROMA,
+                        12, 100, 3, count, R.drawable.materialsymbols_ic_flare_rounded_filled)
+                    LookSlider(R.string.liquid_glass_lens_frost, LiquidGlassStore.LENS_FROST,
+                        0, 100, 4, count, R.drawable.materialsymbols_ic_blur_on_rounded_filled)
+                }
+            }
+        }
+        item { Footer(R.string.liquid_glass_lens_footer) }
+    }
+
+    private fun LazyListScope.shadePage(generation: Int) {
+        item(key = "shade") { ShadeSwitches() }
+
+        item { SectionHeader(stringResource(R.string.liquid_glass_notif_header)) }
+        item { NotificationPreview() }
+        item(key = "notif-$generation") { NotificationLook() }
+        item { Footer(R.string.liquid_glass_notif_summary) }
+
+        item { SectionHeader(stringResource(R.string.liquid_glass_qs_header)) }
+        item { QsPreview() }
+        item(key = "qs-$generation") {
+            val q = LiquidGlassStore.Qs
+            SegmentedGroup {
+                LookSlider(R.string.liquid_glass_blur, q.BLUR, 100, 200, 0, 5,
+                    R.drawable.materialsymbols_ic_blur_on_rounded_filled)
+                TintSlider(R.string.liquid_glass_tint, q.TINT, 1, 5)
+                LookSlider(R.string.liquid_glass_frost, q.FROST, 100, 200, 2, 5,
+                    R.drawable.materialsymbols_ic_opacity_rounded_filled)
+                LookSlider(R.string.liquid_glass_highlight, q.HIGHLIGHT, 100, 200, 3, 5,
+                    R.drawable.materialsymbols_ic_flare_rounded_filled)
+                LookSlider(R.string.liquid_glass_qs_dim, q.DIM, 100, 200, 4, 5,
+                    R.drawable.materialsymbols_ic_brightness_medium_rounded_filled)
+            }
+        }
+        item { Footer(R.string.liquid_glass_qs_summary) }
+    }
+
+    @Composable
+    private fun ShadeSwitches() {
+        val context = this
+        val enabled = LiquidGlassStore.isEnabled(context)
+        var shade by remember { mutableStateOf(LiquidGlassStore.isShade(context)) }
+        var dualTone by remember { mutableStateOf(LiquidGlassStore.isDualTone(context)) }
+        var plainDualTone by remember { mutableStateOf(LiquidGlassStore.isPlainDualTone(context)) }
+        var wallpaper by remember { mutableStateOf(LiquidGlassStore.isShadeWallpaper(context)) }
+        // Tablets keep their own shade backdrop.
+        val hasWallpaper = resources.configuration.smallestScreenWidthDp < 600
+        val count = if (hasWallpaper) 3 else 2
+        SegmentedGroup {
+            SwitchItem(
+                title = stringResource(R.string.liquid_glass_shade),
+                supporting = stringResource(R.string.liquid_glass_shade_summary),
+                checked = shade,
+                onCheckedChange = {
+                    LiquidGlassStore.setShade(context, it)
+                    shade = it
+                },
+                index = 0,
+                count = count,
+                icon = R.drawable.materialsymbols_ic_tune_rounded_filled,
+                enabled = enabled,
+            )
+            // The glass tint, or the standard dual tone without glass.
+            val glassShade = enabled && shade
+            SwitchItem(
+                title = stringResource(R.string.liquid_glass_dual_tone),
+                supporting =
+                    stringResource(
+                        if (glassShade) R.string.liquid_glass_dual_tone_summary
+                        else R.string.liquid_glass_dual_tone_plain_summary
+                    ),
+                checked = if (glassShade) dualTone else plainDualTone,
+                onCheckedChange = {
+                    if (glassShade) {
+                        LiquidGlassStore.setDualTone(context, it)
+                        dualTone = it
+                    } else {
+                        LiquidGlassStore.setPlainDualTone(context, it)
+                        plainDualTone = it
+                    }
+                },
+                index = 1,
+                count = count,
+                icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
+            )
+            if (hasWallpaper) {
+                SwitchItem(
+                    title = stringResource(R.string.shade_wallpaper),
+                    supporting = stringResource(R.string.shade_wallpaper_summary),
+                    checked = wallpaper,
+                    onCheckedChange = {
+                        LiquidGlassStore.setShadeWallpaper(context, it)
+                        wallpaper = it
+                    },
+                    index = 2,
+                    count = count,
+                    icon = R.drawable.materialsymbols_ic_image_rounded_filled,
+                )
+            }
+        }
+    }
+
+    private fun LazyListScope.appsPage() {
+        val context = this@LiquidGlassActivity
+        item {
+            val places = remember { Places.filter { installed(it.pkg) } }
+            Column {
+                SectionHeader(stringResource(R.string.liquid_glass_places_header))
+                SegmentedGroup {
+                    places.forEachIndexed { index, place ->
+                        var on by remember { mutableStateOf(GlassPlaces.isOn(context, place.id)) }
+                        SwitchItem(
+                            title = stringResource(place.title),
+                            checked = on,
+                            onCheckedChange = {
+                                GlassPlaces.setOn(context, place.id, it)
+                                on = it
+                            },
+                            index = index,
+                            count = places.size,
+                            icon = place.icon,
+                        )
+                    }
+                }
+                Footer(R.string.liquid_glass_places_summary)
+            }
+        }
+        item {
+            var tabBars by remember { mutableStateOf(TabBarStore.isEnabled(context)) }
+            Column {
+                SectionHeader(stringResource(R.string.tab_bars_header))
+                SegmentedGroup {
+                    SwitchItem(
+                        title = stringResource(R.string.tab_bars_use),
+                        supporting = stringResource(R.string.tab_bars_use_summary),
+                        checked = tabBars,
+                        onCheckedChange = {
+                            TabBarStore.setEnabled(context, it)
+                            tabBars = it
+                        },
+                        index = 0,
+                        count = 2,
+                        icon = R.drawable.materialsymbols_ic_dock_to_bottom_rounded_filled,
+                    )
+                    SegmentedListItem(
+                        onClick = { startActivity(Intent(context, TabBarAppsActivity::class.java)) },
+                        shapes = ListItemDefaults.segmentedShapes(1, 2),
+                        enabled = tabBars,
+                        leadingContent = {
+                            Icon(
+                                painterResource(R.drawable.materialsymbols_ic_apps_rounded_filled),
+                                contentDescription = null,
                             )
                         },
-                    )
-                }
-                item {
-                    Footer(
-                        if (style == LiquidGlassStore.Style.ColorOs)
-                            R.string.liquid_glass_style_coloros_summary
-                        else R.string.liquid_glass_style_ios_summary
-                    )
-                }
-
-                item { SectionHeader(stringResource(R.string.liquid_glass_places_header)) }
-                item {
-                    SegmentedGroup {
-                        places.forEachIndexed { index, place ->
-                            var on by placeOn.getValue(place.id)
-                            SwitchItem(
-                                title = stringResource(place.title),
-                                checked = on,
-                                onCheckedChange = {
-                                    GlassPlaces.setOn(context, place.id, it)
-                                    on = it
-                                },
-                                index = index,
-                                count = places.size,
-                                icon = place.icon,
-                            )
-                        }
+                        supportingContent = { Text(stringResource(R.string.tab_bars_apps_summary)) },
+                    ) {
+                        Text(stringResource(R.string.tab_bars_apps_title))
                     }
-                }
-                item { Footer(R.string.liquid_glass_places_summary) }
-
-                item { SectionHeader(stringResource(R.string.liquid_glass_look_header)) }
-                item { Preview() }
-                item(key = "look-$lookGeneration") {
-                    SegmentedGroup {
-                        LookSlider(R.string.liquid_glass_blur, GlassLook.BLUR, 100, 200, 0, 5,
-                            R.drawable.materialsymbols_ic_blur_on_rounded_filled)
-                        SignedSliderItem(
-                            title = stringResource(R.string.liquid_glass_tint),
-                            value = LiquidGlassStore.look(context, GlassLook.TINT, 0) / 100f,
-                            onValueChange = {
-                                LiquidGlassStore.setLook(context, GlassLook.TINT, Math.round(it * 100))
-                            },
-                            index = 1,
-                            count = 5,
-                            icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
-                        )
-                        LookSlider(R.string.liquid_glass_frost, GlassLook.FROST, 100, 200, 2, 5,
-                            R.drawable.materialsymbols_ic_opacity_rounded_filled)
-                        LookSlider(R.string.liquid_glass_highlight, GlassLook.HIGHLIGHT, 100, 200, 3, 5,
-                            R.drawable.materialsymbols_ic_flare_rounded_filled)
-                        LookSlider(R.string.liquid_glass_refraction_header, GlassLook.REFRACTION, 60, 100, 4, 5,
-                            R.drawable.materialsymbols_ic_water_drop_rounded_filled)
-                    }
-                }
-                item { Footer(R.string.liquid_glass_look_summary) }
-                item {
-                    SegmentedGroup {
-                        SegmentedListItem(
-                            onClick = {
-                                LiquidGlassStore.resetLook(context)
-                                lookGeneration++
-                            },
-                            shapes = ListItemDefaults.segmentedShapes(0, 1),
-                            leadingContent = {
-                                Icon(
-                                    painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
-                                    contentDescription = null,
-                                )
-                            },
-                        ) {
-                            Text(stringResource(R.string.liquid_glass_look_reset))
-                        }
-                    }
-                }
-
-                item { SectionHeader(stringResource(R.string.liquid_glass_notif_header)) }
-                item { NotificationPreview() }
-                item(key = "notif-$notifGeneration") { NotificationLook() }
-                item { Footer(R.string.liquid_glass_notif_summary) }
-                item {
-                    SegmentedGroup {
-                        SegmentedListItem(
-                            onClick = {
-                                LiquidGlassStore.resetNotif(context)
-                                notifGeneration++
-                            },
-                            shapes = ListItemDefaults.segmentedShapes(0, 1),
-                            leadingContent = {
-                                Icon(
-                                    painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
-                                    contentDescription = null,
-                                )
-                            },
-                        ) {
-                            Text(stringResource(R.string.liquid_glass_notif_reset))
-                        }
-                    }
-                }
-
-                item { SectionHeader(stringResource(R.string.liquid_glass_qs_header)) }
-                item { QsPreview() }
-                item(key = "qs-$qsGeneration") {
-                    val q = LiquidGlassStore.Qs
-                    SegmentedGroup {
-                        LookSlider(R.string.liquid_glass_blur, q.BLUR, 100, 200, 0, 5,
-                            R.drawable.materialsymbols_ic_blur_on_rounded_filled)
-                        SignedSliderItem(
-                            title = stringResource(R.string.liquid_glass_tint),
-                            value = LiquidGlassStore.look(context, q.TINT, 0) / 100f,
-                            onValueChange = {
-                                LiquidGlassStore.setLook(context, q.TINT, Math.round(it * 100))
-                            },
-                            index = 1,
-                            count = 5,
-                            icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
-                        )
-                        LookSlider(R.string.liquid_glass_frost, q.FROST, 100, 200, 2, 5,
-                            R.drawable.materialsymbols_ic_opacity_rounded_filled)
-                        LookSlider(R.string.liquid_glass_highlight, q.HIGHLIGHT, 100, 200, 3, 5,
-                            R.drawable.materialsymbols_ic_flare_rounded_filled)
-                        LookSlider(R.string.liquid_glass_qs_dim, q.DIM, 100, 200, 4, 5,
-                            R.drawable.materialsymbols_ic_brightness_medium_rounded_filled)
-                    }
-                }
-                item { Footer(R.string.liquid_glass_qs_summary) }
-                item {
-                    SegmentedGroup {
-                        SegmentedListItem(
-                            onClick = {
-                                LiquidGlassStore.resetQs(context)
-                                qsGeneration++
-                            },
-                            shapes = ListItemDefaults.segmentedShapes(0, 1),
-                            leadingContent = {
-                                Icon(
-                                    painterResource(R.drawable.materialsymbols_ic_restart_alt_rounded_filled),
-                                    contentDescription = null,
-                                )
-                            },
-                        ) {
-                            Text(stringResource(R.string.liquid_glass_qs_reset))
-                        }
-                    }
-                }
-
-                item { EdgeHighlightSection { Footer(it) } }
-                item { LockScreenGlassSection { Footer(it) } }
-                item { HomeGlassSection(enabled) { Footer(it) } }
-
-                item { SectionHeader(stringResource(R.string.liquid_glass_shade_header)) }
-                item {
-                    SegmentedGroup {
-                        SwitchItem(
-                            title = stringResource(R.string.liquid_glass_shade),
-                            supporting = stringResource(R.string.liquid_glass_shade_summary),
-                            checked = shade,
-                            onCheckedChange = {
-                                LiquidGlassStore.setShade(context, it)
-                                shade = it
-                            },
-                            index = 0,
-                            count = 2,
-                            icon = R.drawable.materialsymbols_ic_tune_rounded_filled,
-                            enabled = enabled,
-                        )
-                        // With glass in the shade this is the glass tint; otherwise the standard
-                        // dual tone, so it works with Liquid Glass off too.
-                        val glassShade = enabled && shade
-                        SwitchItem(
-                            title = stringResource(R.string.liquid_glass_dual_tone),
-                            supporting =
-                                stringResource(
-                                    if (glassShade) R.string.liquid_glass_dual_tone_summary
-                                    else R.string.liquid_glass_dual_tone_plain_summary
-                                ),
-                            checked = if (glassShade) dualTone else plainDualTone,
-                            onCheckedChange = {
-                                if (glassShade) {
-                                    LiquidGlassStore.setDualTone(context, it)
-                                    dualTone = it
-                                } else {
-                                    LiquidGlassStore.setPlainDualTone(context, it)
-                                    plainDualTone = it
-                                }
-                            },
-                            index = 1,
-                            count = 2,
-                        )
-                    }
-                }
-                item { SectionHeader(stringResource(R.string.tab_bars_header)) }
-                item {
-                    SegmentedGroup {
-                        SwitchItem(
-                            title = stringResource(R.string.tab_bars_use),
-                            supporting = stringResource(R.string.tab_bars_use_summary),
-                            checked = tabBars,
-                            onCheckedChange = {
-                                TabBarStore.setEnabled(context, it)
-                                tabBars = it
-                            },
-                            index = 0,
-                            count = 2,
-                            icon = R.drawable.materialsymbols_ic_dock_to_bottom_rounded_filled,
-                        )
-                        SegmentedListItem(
-                            onClick = {
-                                startActivity(Intent(context, TabBarAppsActivity::class.java))
-                            },
-                            shapes = ListItemDefaults.segmentedShapes(1, 2),
-                            enabled = tabBars,
-                            leadingContent = {
-                                Icon(
-                                    painterResource(R.drawable.materialsymbols_ic_apps_rounded_filled),
-                                    contentDescription = null,
-                                )
-                            },
-                            supportingContent = {
-                                Text(stringResource(R.string.tab_bars_apps_summary))
-                            },
-                        ) {
-                            Text(stringResource(R.string.tab_bars_apps_title))
-                        }
-                    }
-                }
-                item {
-                    Text(
-                        stringResource(R.string.liquid_glass_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
-                    )
                 }
             }
         }
@@ -578,16 +707,7 @@ class LiquidGlassActivity : ComponentActivity() {
         SegmentedGroup {
             LookSlider(R.string.liquid_glass_notif_blur, n.BLUR, 100, 200, 0, 5,
                 R.drawable.materialsymbols_ic_blur_on_rounded_filled)
-            SignedSliderItem(
-                title = stringResource(R.string.liquid_glass_notif_tint),
-                value = LiquidGlassStore.look(context, n.TINT, 0) / 100f,
-                onValueChange = {
-                    LiquidGlassStore.setLook(context, n.TINT, Math.round(it * 100))
-                },
-                index = 1,
-                count = 5,
-                icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
-            )
+            TintSlider(R.string.liquid_glass_notif_tint, n.TINT, 1, 5)
             LevelItem(
                 title = stringResource(R.string.liquid_glass_notif_header_size),
                 labels = n.SIZES.map { "$it%" },
@@ -629,17 +749,36 @@ class LiquidGlassActivity : ComponentActivity() {
 
     /** A 0-[max]% look setting, [def] by default. */
     @Composable
-    private fun LookSlider(title: Int, key: String, def: Int, max: Int, index: Int, count: Int, icon: Int) {
+    private fun LookSlider(
+        title: Int,
+        key: String,
+        def: Int,
+        max: Int,
+        index: Int,
+        count: Int,
+        icon: Int,
+    ) {
         PercentItem(
             title = stringResource(title),
             value = LiquidGlassStore.look(this, key, def).coerceIn(0, max) / max.toFloat(),
-            onValueChange = {
-                LiquidGlassStore.setLook(this, key, Math.round(it * max))
-            },
+            onValueChange = { LiquidGlassStore.setLook(this, key, Math.round(it * max)) },
             index = index,
             count = count,
             icon = icon,
             scale = max / 100f,
+        )
+    }
+
+    /** A tint setting from -100 (black) to 100 (white), 0 by default. */
+    @Composable
+    private fun TintSlider(title: Int, key: String, index: Int, count: Int) {
+        SignedSliderItem(
+            title = stringResource(title),
+            value = LiquidGlassStore.look(this, key, 0) / 100f,
+            onValueChange = { LiquidGlassStore.setLook(this, key, Math.round(it * 100)) },
+            index = index,
+            count = count,
+            icon = R.drawable.materialsymbols_ic_contrast_rounded_filled,
         )
     }
 

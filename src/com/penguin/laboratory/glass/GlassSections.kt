@@ -71,7 +71,6 @@ import com.penguin.laboratory.ui.Backdrop
 import com.penguin.laboratory.ui.ConnectedChoice
 import com.penguin.laboratory.ui.LevelItem
 import com.penguin.laboratory.ui.PercentItem
-import com.penguin.laboratory.ui.SectionHeader
 import com.penguin.laboratory.ui.SegmentedGroup
 import com.penguin.laboratory.ui.SwitchItem
 import com.penguin.laboratory.ui.rememberBackdrop
@@ -150,18 +149,47 @@ object GlassRimStore {
     fun setTintAlpha(context: Context, value: Int) =
         put(context, AxBlurCustomization.TINT_ALPHA, value)
 
+    fun reset(context: Context) {
+        for (key in listOf(
+            AxBlurCustomization.RIM_ENABLED,
+            AxBlurCustomization.RIM_STYLE,
+            AxBlurCustomization.RIM_STRENGTH,
+            AxBlurCustomization.RIM_LIGHT_ANGLE,
+            AxBlurCustomization.RIM_TOP_ALPHA,
+            AxBlurCustomization.RIM_BOTTOM_ALPHA,
+            AxBlurCustomization.RIM_EDGE_WIDTH,
+            AxBlurCustomization.RIM_GLOW_DEPTH,
+            AxBlurCustomization.RIM_GLOW_ALPHA,
+            AxBlurCustomization.TINT_ENABLED,
+            AxBlurCustomization.TINT_MODE,
+            AxBlurCustomization.TINT_ALPHA,
+        )) {
+            Settings.Global.putString(context.contentResolver, key, null)
+        }
+    }
+
+    /** Top %, bottom %, edge (0.1 dp), glow depth (0.1 dp), glow %: set by the presets. */
+    fun contour(context: Context) =
+        listOf(
+            get(context, AxBlurCustomization.RIM_TOP_ALPHA, AxBlurCustomization.DEFAULT_RIM_TOP_ALPHA),
+            get(context, AxBlurCustomization.RIM_BOTTOM_ALPHA, AxBlurCustomization.DEFAULT_RIM_BOTTOM_ALPHA),
+            get(context, AxBlurCustomization.RIM_EDGE_WIDTH, AxBlurCustomization.DEFAULT_RIM_EDGE_WIDTH_TENTHS),
+            get(context, AxBlurCustomization.RIM_GLOW_DEPTH, AxBlurCustomization.DEFAULT_RIM_GLOW_DEPTH_TENTHS),
+            get(context, AxBlurCustomization.RIM_GLOW_ALPHA, AxBlurCustomization.DEFAULT_RIM_GLOW_ALPHA),
+        )
+
     /** The rim SystemUI draws for these choices, with the other values at their defaults. */
-    fun rim(style: Style, strength: Int, angle: Int) =
+    fun rim(style: Style, strength: Int, angle: Int, contour: List<Int>) =
         Rim(
             true,
             AxBlurCustomization.DEFAULT_RIM_COLOR,
             strength / 100f,
-            AxBlurCustomization.DEFAULT_RIM_TOP_ALPHA / 100f,
-            AxBlurCustomization.DEFAULT_RIM_BOTTOM_ALPHA / 100f,
+            contour[0] / 100f,
+            contour[1] / 100f,
             AxBlurCustomization.DEFAULT_RIM_SIDE_ALPHA / 100f,
-            AxBlurCustomization.DEFAULT_RIM_EDGE_WIDTH_TENTHS / 10f,
-            AxBlurCustomization.DEFAULT_RIM_GLOW_DEPTH_TENTHS / 10f,
-            AxBlurCustomization.DEFAULT_RIM_GLOW_ALPHA / 100f,
+            contour[2] / 10f,
+            contour[3] / 10f,
+            contour[4] / 100f,
             AxBlurCustomization.DEFAULT_RIM_CORNER_WIDTH_SCALE / 100f,
             AxBlurCustomization.DEFAULT_RIM_CORNER_ALPHA_SCALE / 100f,
             AxBlurCustomization.DEFAULT_RIM_CORNER_TAPER_POWER_TENTHS / 10f,
@@ -199,6 +227,9 @@ object PlaceGlassStore {
     const val SEARCH_BLUR = "penguin_liquid_glass_search_blur"
     /** Read by SystemUI: the lock screen glass blur (clock glass and cards), in percent. */
     const val LOCK_BLUR = "penguin_liquid_glass_lock_blur"
+
+    val LOCK_KEYS = listOf(CLOCK, CLOCK_ONLY, LOCK_BLUR)
+    val HOME_KEYS = listOf(FOLDERS, SEARCH, SEARCH_BLUR)
 
     fun get(context: Context, key: String, def: Int) =
         Settings.Secure.getInt(context.contentResolver, key, def)
@@ -241,7 +272,7 @@ private fun BackdropPane(
 
 /** The edge highlight as SystemUI draws it, or nothing for a null [rim]. */
 @Composable
-private fun Modifier.edgeHighlight(rim: Rim?, radius: Dp): Modifier {
+internal fun Modifier.edgeHighlight(rim: Rim?, radius: Dp): Modifier {
     val painter = remember { AxBlurRimPainter() }
     if (rim == null) return this
     return drawWithContent {
@@ -270,9 +301,8 @@ internal fun EdgeHighlightSection(footer: @Composable (Int) -> Unit) {
     val rimCount = if (showAngle) 3 else 2
 
     Column {
-        SectionHeader(stringResource(R.string.liquid_glass_rim_header))
         RimPreview(
-            rim = if (rimOn) GlassRimStore.rim(style, strength, angle) else null,
+            rim = if (rimOn) GlassRimStore.rim(style, strength, angle, GlassRimStore.contour(context)) else null,
             tint = if (tintOn) GlassRimStore.tint(context, source, tintAlpha) else 0,
         )
         SegmentedGroup {
@@ -458,7 +488,6 @@ internal fun LockScreenGlassSection(footer: @Composable (Int) -> Unit) {
         mutableFloatStateOf(PlaceGlassStore.get(context, PlaceGlassStore.LOCK_BLUR, 100).coerceIn(0, 200) / 200f)
     }
     Column {
-        SectionHeader(stringResource(R.string.liquid_glass_lock_header))
         LockPreview(clock, clock && date, blur * 2f)
         SegmentedGroup {
             SwitchItem(
@@ -578,7 +607,6 @@ internal fun HomeGlassSection(glassOn: Boolean, footer: @Composable (Int) -> Uni
         mutableFloatStateOf(PlaceGlassStore.get(context, PlaceGlassStore.SEARCH_BLUR, 100).coerceIn(0, 200) / 200f)
     }
     Column {
-        SectionHeader(stringResource(R.string.liquid_glass_home_header))
         HomePreview(folders && glassOn, search, frost * 2f)
         SegmentedGroup {
             SwitchItem(
