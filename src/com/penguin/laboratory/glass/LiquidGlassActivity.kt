@@ -206,6 +206,12 @@ private val Places =
             R.drawable.materialsymbols_ic_call_rounded_filled,
             "com.penguin.dialer",
         ),
+        Place(
+            GlassPlaces.BROWSER,
+            R.string.liquid_glass_place_browser,
+            R.drawable.materialsymbols_ic_public_rounded_filled,
+            "com.penguin.browser",
+        ),
     )
 
 class LiquidGlassActivity : ComponentActivity() {
