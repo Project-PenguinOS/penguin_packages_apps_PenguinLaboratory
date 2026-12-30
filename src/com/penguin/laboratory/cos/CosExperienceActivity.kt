@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +37,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.penguin.laboratory.R
+import com.penguin.laboratory.ui.ConnectedChoice
 import com.penguin.laboratory.ui.LabTheme
+import com.penguin.laboratory.ui.LevelItem
 import com.penguin.laboratory.ui.SectionHeader
 import com.penguin.laboratory.ui.SegmentedGroup
 import com.penguin.laboratory.ui.SwitchItem
@@ -149,6 +152,41 @@ object CosExperienceStore {
     }
 }
 
+private const val MOTION_PRESET = "penguin_cos_motion_preset"
+
+private enum class MotionControl(
+    nameSuffix: String,
+    val title: Int,
+    val range: IntProgression,
+    val default: Int,
+    val part: CosExperienceStore.Part? = CosExperienceStore.Part.AppMotion,
+) {
+    OpenSpeed("open_speed", R.string.cos_motion_open_speed, 75..150 step 5, 100),
+    OpenStiffness("open_stiffness", R.string.cos_motion_open_stiffness, 70..150 step 5, 100),
+    OpenDamping("open_damping", R.string.cos_motion_open_damping, 96..120 step 2, 104),
+    CloseSpeed("close_speed", R.string.cos_motion_close_speed, 80..140 step 5, 100),
+    CloseDamping("close_damping", R.string.cos_motion_close_damping, 90..115 step 5, 100),
+    CornerSpeed("corner_speed", R.string.cos_motion_corner_speed, 75..150 step 5, 100),
+    OpenFade("open_fade", R.string.cos_motion_open_fade, 5..25, 10),
+    CloseFade("close_fade", R.string.cos_motion_close_fade, 55..85 step 5, 70),
+    RecentsStiffness(
+        "recents_stiffness", R.string.cos_motion_recents_stiffness, 70..150 step 5, 100,
+        CosExperienceStore.Part.Recents,
+    ),
+    FolderStiffness(
+        "folder_stiffness", R.string.cos_motion_folder_stiffness, 75..150 step 5, 100, null,
+    );
+
+    val key = "penguin_cos_motion_$nameSuffix"
+    val labels = range.map { "$it%" }
+
+    fun read(context: Context): Int {
+        val value = Settings.Secure.getInt(context.contentResolver, key, default)
+            .coerceIn(range.first, range.last)
+        return range.minBy { kotlin.math.abs(it - value) }
+    }
+}
+
 class CosExperienceActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -232,6 +270,8 @@ class CosExperienceActivity : ComponentActivity() {
                         }
                     }
                 }
+                item { SectionHeader(stringResource(R.string.cos_motion_header)) }
+                item { MotionSettings(on) }
                 if (on.getValue(CosExperienceStore.Part.Clock)) {
                     item { SectionHeader(stringResource(R.string.cos_clock)) }
                     item {
@@ -283,6 +323,68 @@ class CosExperienceActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun MotionSettings(on: Map<CosExperienceStore.Part, Boolean>) {
+        val controls = MotionControl.entries.filter { it.part == null || on[it.part] == true }
+        var preset by remember {
+            mutableStateOf(Settings.Secure.getInt(contentResolver, MOTION_PRESET, 0))
+        }
+        var values by remember {
+            mutableStateOf(MotionControl.entries.associateWith { it.read(this) })
+        }
+        Text(
+            stringResource(R.string.cos_motion_summary),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (on[CosExperienceStore.Part.AppMotion] == true) {
+            ConnectedChoice(
+                options = listOf(0, 1),
+                selected = preset,
+                onSelect = {
+                    if (Settings.Secure.putInt(contentResolver, MOTION_PRESET, it)) preset = it
+                },
+                label = {
+                    stringResource(
+                        if (it == 1) R.string.cos_motion_preset_ios
+                        else R.string.cos_motion_preset_coloros
+                    )
+                },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
+        }
+        SegmentedGroup {
+            controls.forEachIndexed { index, control ->
+                LevelItem(
+                    title = stringResource(control.title),
+                    labels = control.labels,
+                    value = control.range.indexOf(values.getValue(control)),
+                    onValueChange = { step ->
+                        val value = control.range.elementAt(step)
+                        if (values[control] != value &&
+                            Settings.Secure.putInt(contentResolver, control.key, value)
+                        ) {
+                            values = values + (control to value)
+                        }
+                    },
+                    index = index,
+                    count = controls.size,
+                )
+            }
+        }
+        TextButton(
+            onClick = {
+                MotionControl.entries.forEach {
+                    Settings.Secure.putInt(contentResolver, it.key, it.default)
+                }
+                values = MotionControl.entries.associateWith { it.read(this) }
+            }
+        ) {
+            Text(stringResource(R.string.cos_motion_reset))
         }
     }
 }
