@@ -241,12 +241,12 @@ internal fun GlassTabBar(
                 val h = rowPx * (1f + 0.38f * s) * (1f - stretch * 0.35f)
                 return LensFrame(left + itemPx / 2f - w / 2f, rowPx / 2f - h / 2f, w, h, s)
             }
-            fun RuntimeShader.configure(f: LensFrame) {
+            fun RuntimeShader.configure(f: LensFrame, rim: Dp = 7.dp + 7.dp * f.swell) {
                 setFloatUniform("size", f.w, f.h)
                 setFloatUniform("radius", f.h / 2f)
                 setFloatUniform(
                     "depth",
-                    (with(density) { (7.dp + 7.dp * f.swell).toPx() } * look.refraction)
+                    (with(density) { rim.toPx() } * look.refraction)
                         .coerceAtLeast(0.5f),
                 )
                 setFloatUniform("zoom", 1f + 0.2f * f.swell)
@@ -316,7 +316,9 @@ internal fun GlassTabBar(
                 // The tabs again, in the accent colour, magnified with the backdrop.
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
-                        frontShader.configure(frame())
+                        // At rest the rim leaves the label alone: on a narrow tab it reaches the text.
+                        val f = frame()
+                        frontShader.configure(f, rim = 14.dp * f.swell)
                         renderEffect =
                             RenderEffect.createRuntimeShaderEffect(frontShader, "content")
                                 .asComposeRenderEffect()
