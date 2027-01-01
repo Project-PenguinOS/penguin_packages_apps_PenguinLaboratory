@@ -277,4 +277,6 @@
     </string-array>
     <string name="row_block_wallpaper_dim">Ignore wallpaper dimming</string>
     <string name="row_block_wallpaper_dim_summary">Apps can\'t dim the wallpaper</string>
+    <string name="row_notif_icon_limit">Icon limit and important apps</string>
+    <string name="row_notif_icon_limit_summary">How many notification icons show, and whose come first</string>
 </resources>

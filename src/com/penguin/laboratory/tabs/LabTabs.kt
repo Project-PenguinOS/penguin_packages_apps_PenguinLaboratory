@@ -232,6 +232,12 @@ object LabTabs {
                                 default = true,
                                 icon = R.drawable.materialsymbols_ic_align_horizontal_center_rounded_filled,
                             ),
+                            LabRow.Link(
+                                "$S.display.StatusBarNotificationIconsSettings",
+                                R.string.row_notif_icon_limit,
+                                R.string.row_notif_icon_limit_summary,
+                                R.drawable.materialsymbols_ic_notifications_active_rounded_filled,
+                            ),
                             LabRow.Toggle(
                                 Table.System,
                                 "statusbar_colored_icons",
